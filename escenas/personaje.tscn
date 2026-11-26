@@ -58,13 +58,13 @@ texture_scale = 1.09375
 [node name="Visual" type="Node2D" parent="." unique_id=438058484]
 
 [node name="Sprite2D" type="AnimatedSprite2D" parent="Visual" unique_id=911995098]
-position = Vector2(0, 7.999998)
-scale = Vector2(0.5966924, 0.5966923)
+position = Vector2(0, 8)
+scale = Vector2(0.72691774, 0.7269177)
 sprite_frames = ExtResource("6_kmopf")
-animation = &"correr"
+animation = &"plancha"
 autoplay = "idle"
 frame = 23
-frame_progress = 0.9460093
+frame_progress = 0.3360855
 
 [node name="IndicadorEstamina" parent="." unique_id=21503489 instance=ExtResource("11_kmopf")]
 position = Vector2(0, -60)
