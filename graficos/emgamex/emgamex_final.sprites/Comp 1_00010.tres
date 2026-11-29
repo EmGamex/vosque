@@ -1,0 +1,7 @@
+[gd_resource type="AtlasTexture" format=3 uid="uid://cygc0ploe2tmp"]
+
+[ext_resource type="Texture2D" uid="uid://dkhobia3xm1od" path="res://graficos/emgamex/emgamex_final.png" id="1_cywax"]
+
+[resource]
+atlas = ExtResource("1_cywax")
+region = Rect2(754, 346, 149, 115)

@@ -66,8 +66,7 @@ scale = Vector2(1.121896, 1.1218959)
 sprite_frames = ExtResource("5_vu81h")
 animation = &"peligro"
 autoplay = "peligro"
-frame = 1
-frame_progress = 0.19613133
+frame_progress = 0.059448387
 
 [node name="DepuradorVisualEnemigo" type="Node2D" parent="." unique_id=2068635670]
 script = ExtResource("4_y7635")
