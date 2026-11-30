@@ -140,6 +140,35 @@ func test_flicker_electromagnetico() -> void:
 	for e in energias:
 		assert_true(e >= 1.2 * 0.89 and e <= 1.2 * 1.11, "Energía modulada debe estar dentro del +/-10% de 1.2")
 
+	# Al desactivar flicker, debe restaurar energía base una sola vez y no emitir en reposo
+	cfg.flicker_forzado_debug = false
+	energias.clear()
+	pivote._procesar_deteccion_y_flicker(0.02)
+	pivote._procesar_deteccion_y_flicker(0.02)
+	assert_eq(energias.size(), 1, "Al salir de flicker debe emitir exactamente 1 restauración a energia_base")
+	assert_true(is_equal_approx(linterna.energy, 1.2), "Energía debe volver a energia_base")
+
+	pivote.free()
+
+
+func test_restauracion_textura_canonica_al_volver_a_defecto() -> void:
+	var pivote := ControladorLinterna.new()
+	var linterna := PointLight2D.new()
+	linterna.name = "LinternaFrontal"
+	pivote.add_child(linterna)
+	pivote.linterna = linterna
+
+	var cfg := ConfiguracionIluminacion.new()
+	pivote.config = cfg
+	var tex_canonica := linterna.texture
+
+	cfg.apertura_grados = 90.0
+	var tex_procedural := linterna.texture
+	assert_true(tex_procedural != null and tex_procedural != tex_canonica, "Cambiar apertura a 90° debe generar textura procedural")
+
+	cfg.apertura_grados = 60.0
+	assert_eq(linterna.texture, tex_canonica, "Volver a 60° debe restaurar la textura canónica")
+
 	pivote.free()
 
 
