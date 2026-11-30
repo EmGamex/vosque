@@ -219,6 +219,12 @@ func _transicionar_musica_supervivencia_diferida() -> void:
 		musica.transicionar_a_supervivencia()
 
 
+func precalentar_para_entrada() -> void:
+	_resolver_referencias()
+	if escenario != null and is_instance_valid(escenario) and escenario.has_method("precalentar_recursos_web_ahora"):
+		await escenario.precalentar_recursos_web_ahora()
+
+
 func despertar_monstruo() -> void:
 	amenaza_monstruo.despertar_monstruo(enemigo, escenario, jugador, distancia_segura_monstruo)
 

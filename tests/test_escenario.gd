@@ -420,3 +420,30 @@ func test_fade_in_fade_out_sectores_en_mutacion() -> void:
 	root.free()
 
 
+func test_precarga_web_ignora_nodo_oculto_y_calienta_cuando_es_visible() -> void:
+	PrecargaRecursosWeb.resetear_estado_para_tests()
+	var escena_escenario: PackedScene = load("res://escenas/escenario.tscn")
+	var esc: Escenario = escena_escenario.instantiate() as Escenario
+	esc.visible = false
+
+	var root := Node2D.new()
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+	root.add_child(esc)
+
+	# Mientras está oculto, el warmup no debe marcarse como completado
+	esc.precalentar_recursos_web_ahora()
+	assert_false(PrecargaRecursosWeb.esta_precalentado(), "No debe marcar warmup si el escenario está oculto")
+
+	# Al hacerse visible, el warmup debe instanciar WarmupSectores y marcarse como completado
+	esc.visible = true
+	esc.precalentar_recursos_web_ahora()
+	assert_true(PrecargaRecursosWeb.esta_precalentado(), "Debe marcar warmup tras ejecutarse siendo visible")
+
+	PrecargaRecursosWeb.resetear_estado_para_tests()
+	if tree != null and tree.root != null and root.get_parent() == tree.root:
+		tree.root.remove_child(root)
+	root.free()
+
+
