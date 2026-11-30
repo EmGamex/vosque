@@ -22,11 +22,11 @@ const VELOCIDAD_SUAVIZADO_DEFECTO_DB: float = 12.0
 
 @export var config: ConfiguracionMusica = preload("res://recursos/audio/config_musica_defecto.tres"):
 	set(nueva_configuracion):
-		if config != null and config.changed.is_connected(_on_config_changed):
-			config.changed.disconnect(_on_config_changed)
+		if config != null and config.changed.is_connected(_aplicar_configuracion_en_vivo):
+			config.changed.disconnect(_aplicar_configuracion_en_vivo)
 		config = nueva_configuracion
-		if config != null and not config.changed.is_connected(_on_config_changed):
-			config.changed.connect(_on_config_changed)
+		if config != null and not config.changed.is_connected(_aplicar_configuracion_en_vivo):
+			config.changed.connect(_aplicar_configuracion_en_vivo)
 		_aplicar_configuracion_en_vivo()
 
 @onready var reproductor: AudioStreamPlayer = $ReproductorInteractivo
@@ -44,11 +44,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_actualizar_referencias_bus()
 
-	if config != null and not config.changed.is_connected(_on_config_changed):
-		config.changed.connect(_on_config_changed)
+	if config != null and not config.changed.is_connected(_aplicar_configuracion_en_vivo):
+		config.changed.connect(_aplicar_configuracion_en_vivo)
 
-	_volumen_actual_db = _calcular_volumen_objetivo()
-	_aplicar_volumen_bus(_volumen_actual_db)
+	_sincronizar_volumen_inmediato()
 
 	var reproductor_audio := _obtener_reproductor()
 	if reproductor_audio != null:
@@ -69,25 +68,14 @@ func reproducir_menu_o_tutorial() -> void:
 	if reproductor_audio == null or config == null:
 		return
 
-	# Si venía de GAME_OVER o con reverb activo, apagar reverb y restaurar pitch
-	if estado_actual == EstadoMusical.GAME_OVER or reproductor_audio.pitch_scale != PITCH_NORMAL:
-		reproductor_audio.pitch_scale = PITCH_NORMAL
-		_set_reverb_enabled(false)
+	_aplicar_efectos_normales(reproductor_audio)
 
-	# Si ya está activo en menú/tutorial y reproduciendo sin pausa, asegurar reverb apagado y salir sin conmutar clip
+	# Continuidad no destructiva si ya está sonando el clip de menú/tutorial
 	if reproductor_audio.playing and not reproductor_audio.stream_paused and (estado_actual == EstadoMusical.MENU_TUTORIAL or clip_actual == config.clip_menu_tutorial):
-		_set_reverb_enabled(false)
 		estado_actual = EstadoMusical.MENU_TUTORIAL
 		return
 
-	_asegurar_reproductor()
-	reproductor_audio.stream_paused = false
-	reproductor_audio.pitch_scale = PITCH_NORMAL
-	_set_reverb_enabled(false)
-
-	_conmutar_clip(config.clip_menu_tutorial)
-	estado_actual = EstadoMusical.MENU_TUTORIAL
-	clip_actual = config.clip_menu_tutorial
+	_activar_clip(config.clip_menu_tutorial, EstadoMusical.MENU_TUTORIAL)
 
 
 func transicionar_a_supervivencia() -> void:
@@ -95,14 +83,12 @@ func transicionar_a_supervivencia() -> void:
 	if reproductor_audio == null or config == null:
 		return
 
+	_aplicar_efectos_normales(reproductor_audio)
+
 	if estado_actual == EstadoMusical.SUPERVIVENCIA and reproductor_audio.playing and not reproductor_audio.stream_paused:
 		return
 
-	_asegurar_reproductor()
-	reproductor_audio.stream_paused = false
-	_conmutar_clip(config.clip_supervivencia)
-	estado_actual = EstadoMusical.SUPERVIVENCIA
-	clip_actual = config.clip_supervivencia
+	_activar_clip(config.clip_supervivencia, EstadoMusical.SUPERVIVENCIA)
 
 
 func establecer_pausa(en_pausa: bool) -> void:
@@ -113,15 +99,13 @@ func establecer_volumen_base(vol_db: float, inmediato: bool = false) -> void:
 	if config != null:
 		config.volumen_base_db = vol_db
 	if inmediato or not _en_pausa:
-		_volumen_actual_db = _calcular_volumen_objetivo()
-		_aplicar_volumen_bus(_volumen_actual_db)
+		_sincronizar_volumen_inmediato()
 
 
 func establecer_offset_usuario_db(offset_db: float, inmediato: bool = false) -> void:
 	_offset_usuario_db = offset_db
 	if inmediato or not _en_pausa:
-		_volumen_actual_db = _calcular_volumen_objetivo()
-		_aplicar_volumen_bus(_volumen_actual_db)
+		_sincronizar_volumen_inmediato()
 
 
 func get_offset_usuario_db() -> float:
@@ -160,24 +144,16 @@ func activar_modo_game_over() -> void:
 		reproductor_audio.stream_paused = false
 	elif not reproductor_audio.playing:
 		# Fallback: si no estaba reproduciendo, iniciar supervivencia
-		clip_actual = config.clip_supervivencia
-		reproductor_audio.play()
-		reproductor_audio.set(PARAM_SWITCH_TO_CLIP, config.clip_supervivencia)
+		_activar_clip(config.clip_supervivencia, EstadoMusical.GAME_OVER)
 
 
 func restaurar_parametros_normales() -> void:
 	_en_pausa = false
-	_set_reverb_enabled(false)
+	_sincronizar_volumen_inmediato()
 	var reproductor_audio := _obtener_reproductor()
 	if reproductor_audio != null:
 		reproductor_audio.stream_paused = false
-		reproductor_audio.pitch_scale = PITCH_NORMAL
-	if config != null:
-		_volumen_actual_db = _calcular_volumen_objetivo()
-		_aplicar_volumen_bus(_volumen_actual_db)
-		_conmutar_clip(config.clip_menu_tutorial)
-		estado_actual = EstadoMusical.MENU_TUTORIAL
-		clip_actual = config.clip_menu_tutorial
+	reproducir_menu_o_tutorial()
 
 
 # --- Getters y Telemetría ---
@@ -208,11 +184,21 @@ func _calcular_volumen_objetivo() -> float:
 	return objetivo
 
 
+func _sincronizar_volumen_inmediato() -> void:
+	_volumen_actual_db = _calcular_volumen_objetivo()
+	_aplicar_volumen_bus(_volumen_actual_db)
+
+
 func _aplicar_volumen_bus(vol_db: float) -> void:
+	var bus_idx := _obtener_bus_index()
+	if bus_idx != -1:
+		AudioServer.set_bus_volume_db(bus_idx, vol_db)
+
+
+func _obtener_bus_index() -> int:
 	if _bus_index == -1:
 		_actualizar_referencias_bus()
-	if _bus_index != -1:
-		AudioServer.set_bus_volume_db(_bus_index, vol_db)
+	return _bus_index
 
 
 func _actualizar_referencias_bus() -> void:
@@ -221,15 +207,31 @@ func _actualizar_referencias_bus() -> void:
 
 
 func _set_reverb_enabled(habilitado: bool) -> void:
-	if _bus_index == -1:
-		_actualizar_referencias_bus()
-	if _bus_index == -1:
+	var bus_idx := _obtener_bus_index()
+	if bus_idx == -1:
 		return
 
-	for indice_efecto in AudioServer.get_bus_effect_count(_bus_index):
-		if AudioServer.get_bus_effect(_bus_index, indice_efecto) is AudioEffectReverb:
-			AudioServer.set_bus_effect_enabled(_bus_index, indice_efecto, habilitado)
+	for indice_efecto in AudioServer.get_bus_effect_count(bus_idx):
+		if AudioServer.get_bus_effect(bus_idx, indice_efecto) is AudioEffectReverb:
+			AudioServer.set_bus_effect_enabled(bus_idx, indice_efecto, habilitado)
 			break
+
+
+func _aplicar_efectos_normales(reproductor_audio: AudioStreamPlayer) -> void:
+	if reproductor_audio.pitch_scale != PITCH_NORMAL:
+		reproductor_audio.pitch_scale = PITCH_NORMAL
+	_set_reverb_enabled(false)
+
+
+func _activar_clip(nombre_clip: StringName, nuevo_estado: EstadoMusical) -> void:
+	var reproductor_audio := _obtener_reproductor()
+	if reproductor_audio == null:
+		return
+	_asegurar_reproductor()
+	reproductor_audio.stream_paused = false
+	_conmutar_clip(nombre_clip)
+	estado_actual = nuevo_estado
+	clip_actual = nombre_clip
 
 
 func _obtener_reproductor() -> AudioStreamPlayer:
@@ -259,11 +261,9 @@ func _conmutar_clip(nombre_clip: StringName) -> void:
 		reproductor_audio.set(PARAM_SWITCH_TO_CLIP, nombre_clip)
 
 
-func _on_config_changed() -> void:
-	_aplicar_configuracion_en_vivo()
-
-
 func _aplicar_configuracion_en_vivo() -> void:
+	if not is_node_ready():
+		return
 	_actualizar_referencias_bus()
 	_asegurar_reproductor()
 	var reproductor_audio := _obtener_reproductor()
