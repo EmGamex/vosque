@@ -68,7 +68,7 @@ func verificar_solapamiento_solido(enemigo: CharacterBody2D) -> bool:
 	if world == null:
 		return false
 
-	if enemigo.test_move(enemigo.global_transform, Vector2.ZERO):
+	if PhysicsServer2D.body_get_space(enemigo.get_rid()).is_valid() and enemigo.test_move(enemigo.global_transform, Vector2.ZERO):
 		return true
 
 	var space_state := world.direct_space_state
