@@ -5,6 +5,10 @@ extends RefCounted
 ## Administrador de validación física y desatasco de entidades (especialmente el Enemigo)
 ## tras las mutaciones espaciales del escenario.
 
+const MASCARA_OBSTACULOS_SOLIDOS: int = 3 # Capas 1 (Mundo_Alto) y 2 (Obstaculos_Bajos)
+const DISTANCIA_MINIMA_JUGADOR_PX: float = 600.0
+const DISTANCIA_MINIMA_JUGADOR_SQ: float = DISTANCIA_MINIMA_JUGADOR_PX * DISTANCIA_MINIMA_JUGADOR_PX
+
 var gestor_sectores: GestorSectores
 var ultimo_marcador_desatasco: Vector2 = Vector2.INF
 
@@ -30,27 +34,26 @@ func validar_y_reubicar_enemigo(
 	if enemigo.get("hibernando") == true or enemigo.process_mode == Node.PROCESS_MODE_DISABLED:
 		return res
 
+	ultimo_marcador_desatasco = Vector2.INF
+
+	if not verificar_solapamiento_solido(enemigo):
+		return res
+
 	var pos_enemigo: Vector2 = enemigo.global_position
 	var sector_enemigo: String = gestor_sectores.obtener_cuadrante(pos_enemigo) if gestor_sectores != null else ""
+	var punto_seguro: Vector2 = obtener_punto_seguro_en_sector(sector_enemigo, pos_enemigo, pos_jugador)
 
-	var necesita_reubicacion: bool = verificar_solapamiento_solido(enemigo)
+	if punto_seguro == pos_enemigo:
+		return res
 
-	if necesita_reubicacion:
-		var punto_seguro: Vector2 = obtener_punto_seguro_en_sector(sector_enemigo, pos_enemigo, pos_jugador)
-		if punto_seguro != pos_enemigo:
-			var pos_ant: Vector2 = enemigo.global_position
-			enemigo.global_position = punto_seguro
-			enemigo.velocity = Vector2.ZERO
-			ultimo_marcador_desatasco = punto_seguro
+	enemigo.global_position = punto_seguro
+	enemigo.velocity = Vector2.ZERO
+	ultimo_marcador_desatasco = punto_seguro
 
-			res["reubicado"] = true
-			res["pos_anterior"] = pos_ant
-			res["pos_nueva"] = punto_seguro
-			res["sector"] = sector_enemigo
-			return res
-	else:
-		ultimo_marcador_desatasco = Vector2.INF
-
+	res["reubicado"] = true
+	res["pos_anterior"] = pos_enemigo
+	res["pos_nueva"] = punto_seguro
+	res["sector"] = sector_enemigo
 	return res
 
 
@@ -58,28 +61,28 @@ func verificar_solapamiento_solido(enemigo: CharacterBody2D) -> bool:
 	if enemigo == null or not is_instance_valid(enemigo):
 		return false
 
-	if not enemigo.is_inside_tree() or enemigo.get_world_2d() == null:
+	if not enemigo.is_inside_tree():
+		return false
+
+	var world := enemigo.get_world_2d()
+	if world == null:
 		return false
 
 	if enemigo.test_move(enemigo.global_transform, Vector2.ZERO):
 		return true
 
-	var world := enemigo.get_world_2d()
-	if world != null:
-		var space_state := world.direct_space_state
-		if space_state != null:
-			var params := PhysicsPointQueryParameters2D.new()
-			params.position = enemigo.global_position
-			params.collision_mask = 3 # Capas 1 (Mundo_Alto) y 2 (Obstaculos_Bajos)
-			params.collide_with_bodies = true
-			params.collide_with_areas = false
-			params.exclude = [enemigo.get_rid()]
+	var space_state := world.direct_space_state
+	if space_state == null:
+		return false
 
-			var resultados := space_state.intersect_point(params, 4)
-			if not resultados.is_empty():
-				return true
+	var params := PhysicsPointQueryParameters2D.new()
+	params.position = enemigo.global_position
+	params.collision_mask = MASCARA_OBSTACULOS_SOLIDOS
+	params.collide_with_bodies = true
+	params.collide_with_areas = false
+	params.exclude = [enemigo.get_rid()]
 
-	return false
+	return not space_state.intersect_point(params, 1).is_empty()
 
 
 func obtener_punto_seguro_en_sector(
@@ -90,36 +93,32 @@ func obtener_punto_seguro_en_sector(
 	if gestor_sectores == null:
 		return pos_referencia
 
-	var instancia: Node2D = gestor_sectores.instancias_sectores.get(sector)
-	if instancia == null or not is_instance_valid(instancia):
-		return pos_referencia
+	var marcadores: Array[Marker2D] = gestor_sectores.obtener_marcadores_nota_sector(sector)
+	var mejor_seguro: Vector2 = Vector2.INF
+	var dist_seguro_min: float = INF
+	var mejor_fallback: Vector2 = Vector2.INF
+	var dist_fallback_min: float = INF
+	var filtrar_jugador: bool = pos_jugador != Vector2.INF
 
-	var marcadores: Array[Node] = instancia.find_children("", "Marker2D", true, false)
-	var candidatos_puntos: Array[Vector2] = []
+	for marcador in marcadores:
+		var pos: Vector2 = marcador.global_position
+		var dist_sq: float = pos_referencia.distance_squared_to(pos)
 
-	for m in marcadores:
-		if m.is_in_group("puntos_nota"):
-			var p: Vector2 = (m as Marker2D).global_position
-			if pos_jugador != Vector2.INF and p.distance_to(pos_jugador) < 600.0:
-				continue
-			candidatos_puntos.append(p)
+		if dist_sq < dist_fallback_min:
+			dist_fallback_min = dist_sq
+			mejor_fallback = pos
 
-	if candidatos_puntos.is_empty():
-		for m in marcadores:
-			if m.is_in_group("puntos_nota"):
-				candidatos_puntos.append((m as Marker2D).global_position)
+		if filtrar_jugador and pos.distance_squared_to(pos_jugador) < DISTANCIA_MINIMA_JUGADOR_SQ:
+			continue
 
-	if candidatos_puntos.is_empty():
-		var nodo_sector: Node2D = gestor_sectores.obtener_nodo_sector(sector)
-		return nodo_sector.global_position if nodo_sector != null else pos_referencia
+		if dist_sq < dist_seguro_min:
+			dist_seguro_min = dist_sq
+			mejor_seguro = pos
 
-	var punto_optimo: Vector2 = candidatos_puntos[0]
-	var dist_min: float = pos_referencia.distance_squared_to(punto_optimo)
+	if mejor_seguro != Vector2.INF:
+		return mejor_seguro
+	if mejor_fallback != Vector2.INF:
+		return mejor_fallback
 
-	for p in candidatos_puntos:
-		var d: float = pos_referencia.distance_squared_to(p)
-		if d < dist_min:
-			dist_min = d
-			punto_optimo = p
-
-	return punto_optimo
+	var nodo_sector: Node2D = gestor_sectores.obtener_nodo_sector(sector)
+	return nodo_sector.global_position if nodo_sector != null else pos_referencia
