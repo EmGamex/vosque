@@ -151,3 +151,68 @@ func test_protocolo_recoleccion() -> void:
 	assert_eq(senal_emitida.size(), 1, "No debe duplicarse la emisión en un segundo intento")
 
 	inst.free()
+
+
+func test_optimizacion_process_por_estado() -> void:
+	var escena_nota: PackedScene = load("res://escenas/nota.tscn")
+	var inst: Nota = escena_nota.instantiate() as Nota
+	inst._ready()
+
+	assert_false(inst.is_processing(), "El proceso debe iniciar desactivado cuando la nota está oculta")
+
+	inst.revelar()
+	assert_true(inst.is_processing(), "El proceso debe activarse al revelar la nota")
+
+	inst.recolectar()
+	assert_false(inst.is_processing(), "El proceso debe desactivarse al recolectar la nota")
+
+	inst.free()
+
+
+func test_orden_apagado_antes_de_emitir_recolectada() -> void:
+	var escena_nota: PackedScene = load("res://escenas/nota.tscn")
+	var inst: Nota = escena_nota.instantiate() as Nota
+	var visual: Sprite2D = inst.get_node_or_null("VisualPapel") as Sprite2D
+	var luz: PointLight2D = inst.get_node_or_null("LuzBaliza") as PointLight2D
+	inst._visual_papel = visual
+	inst._luz_baliza = luz
+
+	var estado_en_callback: Dictionary = {}
+	inst.recolectada.connect(func(_pos: Vector2):
+		estado_en_callback["recolectada"] = inst.esta_recolectada()
+		estado_en_callback["visual_visible"] = visual.visible
+		estado_en_callback["luz_visible"] = luz.visible
+	)
+
+	inst.revelar()
+	inst.recolectar()
+
+	assert_true(estado_en_callback.get("recolectada", false), "esta_recolectada() debe ser true dentro del callback")
+	assert_false(estado_en_callback.get("visual_visible", true), "VisualPapel debe estar oculto antes de emitir recolectada")
+	assert_false(estado_en_callback.get("luz_visible", true), "LuzBaliza debe estar oculta antes de emitir recolectada")
+
+	inst.free()
+
+
+func test_identificacion_es_jugador() -> void:
+	var escena_nota: PackedScene = load("res://escenas/nota.tscn")
+	var inst: Nota = escena_nota.instantiate() as Nota
+
+	assert_false(inst._es_jugador(null), "null no debe reconocerse como jugador")
+
+	var nodo_grupo := Node2D.new()
+	nodo_grupo.add_to_group("jugador")
+	assert_true(inst._es_jugador(nodo_grupo), "Nodo en grupo 'jugador' debe reconocerse")
+	nodo_grupo.free()
+
+	var nodo_nombre := Node2D.new()
+	nodo_nombre.name = "Personaje"
+	assert_true(inst._es_jugador(nodo_nombre), "Nodo llamado 'Personaje' debe reconocerse")
+	nodo_nombre.free()
+
+	var nodo_otro := Node2D.new()
+	nodo_otro.name = "Enemigo"
+	assert_false(inst._es_jugador(nodo_otro), "Otro nodo cualquiera no debe reconocerse")
+	nodo_otro.free()
+
+	inst.free()
