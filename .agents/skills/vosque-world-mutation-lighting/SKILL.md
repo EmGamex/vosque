@@ -67,7 +67,10 @@ flowchart TD
 * Si hay solapamiento, reubica al monstruo al `Marker2D` (`puntos_nota`) más cercano dentro de su sector que esté a $\ge 600\text{ px}$ del jugador, y guarda la posición en `ultimo_marcador_desatasco` (para que `SpawnerNotas` en `scripts/core/maain/spawner_notas.gd` no genere una nota encima).
 
 ### Precalentamiento WebGL (`PrecargaRecursosWeb` — `scripts/mundo/escenario/precarga_recursos_web.gd`)
-* En `_ready()`, `Escenario` difiere `precalentar_recursos_web()` creando un nodo temporal `WarmupSectores` (`modulate.a = 0.01`, `z_index = -4096`, `PROCESS_MODE_DISABLED`) que instancia todas las variantes durante 1 frame para compilar shaders en WebGL sin *stuttering* posterior.
+* Orquestado bajo el velo de transición (`GestorEscenas._estabilizar_bajo_velo()` $\to$ `Maain.precalentar_para_entrada()` $\to$ `Escenario.precalentar_recursos_web_ahora()`).
+* Requiere `nodo_padre.is_visible_in_tree()` y crea un nodo temporal `WarmupSectores` (`modulate.a = 0.01`, `z_index = -4096`, `PROCESS_MODE_DISABLED`) que instancia todas las variantes durante `frames_render` frames (por defecto `2`) para compilar shaders en WebGL sin *stuttering* posterior.
+* Si recibe `EfectoNieblaMutacion` activo, lo muestra brevemente con densidad mínima (`0.01`) durante el warmup y luego restaura `visible = false`, `set_process(false)` y densidad `0.0`.
+* Expone `esta_precalentado()` y `resetear_estado_para_tests()` para estado y pruebas.
 
 ---
 

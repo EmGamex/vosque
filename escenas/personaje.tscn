@@ -71,7 +71,6 @@ position = Vector2(0, -60)
 
 [node name="TutorialCabeza" parent="." unique_id=1460520052 instance=ExtResource("12_8xrj8")]
 position = Vector2(0, -112)
-scale = Vector2(1, 1)
 
 [node name="AudioPasos" type="AudioStreamPlayer2D" parent="." unique_id=1571109107]
 stream = ExtResource("14_qjgqo")

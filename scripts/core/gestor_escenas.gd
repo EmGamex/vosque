@@ -14,6 +14,8 @@ extends Node
 const RUTA_MENU: String = "res://escenas/menu_inicio.tscn"
 const RUTA_JUEGO: String = "res://escenas/maain.tscn"
 const RUTA_GAME_OVER: String = "res://escenas/game_over.tscn"
+const FRAMES_ESTABILIZACION_WEB_INICIAL: int = 4
+const TIEMPO_ESTABILIZACION_WEB_INICIAL_S: float = 0.25
 
 const ESCENAS_PRECARGADAS: Dictionary = {
 	RUTA_MENU: preload(RUTA_MENU),
@@ -32,6 +34,7 @@ var _ruta_actual: String = ""
 var _cambiando: bool = false
 var _pausado: bool = false
 var _juego_ya_iniciado: bool = false
+var _warmup_juego_completado: bool = false
 
 
 func _ready() -> void:
@@ -88,10 +91,12 @@ func pausar() -> void:
 	var tree: SceneTree = get_tree()
 	if tree != null:
 		tree.paused = true
-	if has_node("/root/GestorMusica"):
-		get_node("/root/GestorMusica").establecer_pausa(true)
-	if has_node("/root/GestorAudioUI"):
-		get_node("/root/GestorAudioUI").reproducir_pausa_abrir()
+	var gm := _obtener_gestor_musica()
+	if gm != null:
+		gm.establecer_pausa(true)
+	var audio_ui := _obtener_gestor_audio_ui()
+	if audio_ui != null:
+		audio_ui.reproducir_pausa_abrir()
 	if _menu_pausa != null:
 		_menu_pausa.mostrar()
 
@@ -100,10 +105,12 @@ func reanudar() -> void:
 	if not _pausado:
 		return
 	_pausado = false
-	if has_node("/root/GestorMusica"):
-		get_node("/root/GestorMusica").establecer_pausa(false)
-	if has_node("/root/GestorAudioUI"):
-		get_node("/root/GestorAudioUI").reproducir_pausa_cerrar()
+	var gm := _obtener_gestor_musica()
+	if gm != null:
+		gm.establecer_pausa(false)
+	var audio_ui := _obtener_gestor_audio_ui()
+	if audio_ui != null:
+		audio_ui.reproducir_pausa_cerrar()
 	if _menu_pausa != null:
 		_menu_pausa.ocultar()
 
@@ -152,8 +159,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_G:
 		# Atajo de depuración: fuerza Game Over para pruebas rápidas de transición.
-		if has_node("/root/GestorMusica"):
-			get_node("/root/GestorMusica").detener_por_jumpscare()
+		var gm := _obtener_gestor_musica()
+		if gm != null:
+			gm.detener_por_jumpscare()
 		ir_a(RUTA_GAME_OVER)
 		get_viewport().set_input_as_handled()
 
@@ -165,6 +173,12 @@ func ir_a(ruta: String, reiniciar: bool = false) -> void:
 		return
 	_cambiando = true
 	_limpiar_pausa_forzada()
+	var fade_carga_activado: bool = false
+	if ruta == RUTA_JUEGO and not _warmup_juego_completado and _es_plataforma_web():
+		var gm := _obtener_gestor_musica()
+		if gm != null and gm.has_method("establecer_fade_carga"):
+			gm.establecer_fade_carga(true)
+			fade_carga_activado = true
 	await _fundir(true)
 	if reiniciar:
 		_descartar(ruta)
@@ -172,17 +186,67 @@ func ir_a(ruta: String, reiniciar: bool = false) -> void:
 
 	# Pausa de estabilización bajo pantalla negra antes de abrir el telón:
 	# Permite que la jerarquía recién instanciada (_ready(), add_child, colisiones físicas)
-	# se asiente sin saturar el hilo principal ni trabar la animación del iris.
-	if is_inside_tree():
-		var arbol := get_tree()
-		if arbol != null:
-			await arbol.process_frame
-			# En Web, dar un fotograma extra para la sincronización con el servidor de física
-			if OS.has_feature("web") or OS.get_name() == "Web":
-				await arbol.process_frame
+	# se asiente y que en la primera entrada en Web se compilen los shaders sin cortes.
+	await _estabilizar_bajo_velo(ruta)
+	if fade_carga_activado:
+		_finalizar_audio_carga()
 
 	await _fundir(false)
 	_cambiando = false
+
+
+func _es_plataforma_web() -> bool:
+	return OS.has_feature("web") or OS.get_name() == "Web"
+
+
+func _obtener_gestor_musica() -> Node:
+	return get_node_or_null("/root/GestorMusica")
+
+
+func _obtener_gestor_audio_ui() -> Node:
+	return get_node_or_null("/root/GestorAudioUI")
+
+
+func _finalizar_audio_carga() -> void:
+	var gm := _obtener_gestor_musica()
+	if gm == null:
+		return
+	if gm.has_method("establecer_fade_carga"):
+		gm.establecer_fade_carga(false)
+	elif gm.has_method("establecer_suspension_carga"):
+		gm.establecer_suspension_carga(false)
+
+
+func _estabilizar_bajo_velo(ruta: String) -> void:
+	if not is_inside_tree():
+		return
+	var arbol := get_tree()
+	if arbol == null:
+		return
+
+	var es_web: bool = _es_plataforma_web()
+	var requiere_warmup_inicial: bool = (ruta == RUTA_JUEGO and not _warmup_juego_completado)
+
+	if requiere_warmup_inicial and es_web:
+		var gm := _obtener_gestor_musica()
+		if gm != null and gm.has_method("establecer_suspension_carga"):
+			gm.establecer_suspension_carga(true)
+
+	await arbol.process_frame
+
+	if requiere_warmup_inicial:
+		var pantalla: Node = _pantallas.get(ruta) as Node
+		if pantalla != null and is_instance_valid(pantalla) and pantalla.has_method("precalentar_para_entrada"):
+			await pantalla.precalentar_para_entrada()
+		_warmup_juego_completado = true
+
+		if es_web:
+			for _i in range(FRAMES_ESTABILIZACION_WEB_INICIAL):
+				await arbol.process_frame
+			if is_inside_tree():
+				await arbol.create_timer(TIEMPO_ESTABILIZACION_WEB_INICIAL_S).timeout
+	elif es_web:
+		await arbol.process_frame
 
 
 ## Empieza una partida nueva (reutiliza la instancia inicial limpia la primera vez; la recrea en reinicios).
@@ -237,8 +301,9 @@ func _on_menu_solicitado() -> void:
 
 
 func _on_game_over_solicitado() -> void:
-	if has_node("/root/GestorMusica"):
-		get_node("/root/GestorMusica").detener_por_jumpscare()
+	var gm := _obtener_gestor_musica()
+	if gm != null:
+		gm.detener_por_jumpscare()
 	ir_a(RUTA_GAME_OVER)
 
 

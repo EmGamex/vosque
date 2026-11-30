@@ -38,8 +38,6 @@ visible = false
 [node name="GameOver" parent="Contenedor" unique_id=813482028 instance=ExtResource("4_tepdp")]
 process_mode = 4
 visible = false
-grow_horizontal = 2
-grow_vertical = 2
 
 [node name="MenuPausa" parent="." unique_id=2007741614 instance=ExtResource("7_ap2e7")]
 

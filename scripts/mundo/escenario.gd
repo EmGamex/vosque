@@ -70,7 +70,7 @@ func _ready() -> void:
 	_inicializar_catalogo()
 	gestor_sectores.inicializar_sectores_por_defecto(catalogo_variantes)
 	_inicializar_iluminacion_ambiental()
-	if not Engine.is_editor_hint():
+	if not Engine.is_editor_hint() and is_visible_in_tree():
 		call_deferred("_precalentar_recursos_web")
 
 
@@ -94,7 +94,12 @@ func _inicializar_subcontroladores() -> void:
 
 
 func _precalentar_recursos_web() -> void:
-	precarga_web.precalentar_recursos_web(self, catalogo_variantes)
+	await precalentar_recursos_web_ahora()
+
+
+func precalentar_recursos_web_ahora(forzar: bool = false) -> void:
+	_inicializar_catalogo()
+	await precarga_web.precalentar_recursos_web(self, catalogo_variantes, forzar, _efecto_niebla)
 
 
 func _inicializar_iluminacion_ambiental() -> void:

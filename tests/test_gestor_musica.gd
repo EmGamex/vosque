@@ -314,3 +314,76 @@ func test_gameplay_senales_e_integracion_audio() -> void:
 	if tree != null and tree.root != null and gestor.get_parent() == tree.root:
 		tree.root.remove_child(gestor)
 	gestor.free()
+
+
+func test_suspension_carga_preserva_estado_y_clip() -> void:
+	var escena: PackedScene = load("res://escenas/gestor_musica.tscn")
+	var gestor: ControladorMusica = escena.instantiate() as ControladorMusica
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(gestor)
+
+	gestor.reproducir_menu_o_tutorial()
+	var estado_previo := gestor.get_estado_actual()
+	var clip_previo := gestor.get_clip_activo()
+
+	gestor.establecer_suspension_carga(true)
+	assert_eq(gestor.get_estado_actual(), estado_previo, "La suspensión por carga no debe cambiar estado_actual")
+	assert_eq(gestor.get_clip_activo(), clip_previo, "La suspensión por carga no debe cambiar clip_actual")
+	if gestor.reproductor.playing:
+		assert_true(gestor.reproductor.stream_paused, "Debe pausar el stream durante la suspensión por carga")
+
+	gestor.establecer_suspension_carga(false)
+	assert_false(gestor.reproductor.stream_paused, "Debe reanudar el stream al terminar la suspensión por carga")
+	assert_eq(gestor.get_estado_actual(), estado_previo, "Debe conservar estado_actual tras reanudar")
+
+	if tree != null and tree.root != null and gestor.get_parent() == tree.root:
+		tree.root.remove_child(gestor)
+	gestor.free()
+
+
+func test_fade_carga_atenua_recupera_y_limpia_estado() -> void:
+	var escena: PackedScene = load("res://escenas/gestor_musica.tscn")
+	var gestor: ControladorMusica = escena.instantiate() as ControladorMusica
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(gestor)
+
+	gestor.reproducir_menu_o_tutorial()
+	var vol_normal: float = gestor.get_volumen_actual_db()
+
+	# 1. Activar fade de carga: debe atenuar rápidamente hacia ATENUACION_CARGA_DB (-80 dB)
+	gestor.establecer_fade_carga(true)
+	assert_true(gestor.is_processing(), "establecer_fade_carga(true) debe activar _process")
+	for _i in range(10):
+		gestor._process(0.05)
+	assert_true(is_equal_approx(gestor.get_volumen_actual_db(), ControladorMusica.ATENUACION_CARGA_DB), "El volumen debe alcanzar -80 dB tras el fade-out de carga")
+
+	# 2. Ajustar offset de usuario durante el fade de carga no debe romperlo ni fijarlo de golpe
+	gestor.establecer_offset_usuario_db(-2.0)
+	assert_true(is_equal_approx(gestor.get_volumen_actual_db(), ControladorMusica.ATENUACION_CARGA_DB), "El offset de usuario no debe interrumpir el fade de carga activo")
+
+	# 3. Desactivar fade de carga: debe recuperar el volumen objetivo en < 0.6 s
+	gestor.establecer_fade_carga(false)
+	assert_true(gestor.is_processing(), "establecer_fade_carga(false) debe activar _process para el fade-in")
+	for _i in range(15):
+		if not gestor.is_processing():
+			break
+		gestor._process(0.05)
+	assert_true(is_equal_approx(gestor.get_volumen_actual_db(), vol_normal - 2.0), "Debe recuperar el volumen objetivo tras el fade-in rápido (actual=%s, esperado=%s)" % [gestor.get_volumen_actual_db(), vol_normal - 2.0])
+	assert_false(gestor.is_processing(), "Debe desactivar _process al alcanzar el volumen objetivo")
+
+	# 4. restaurar_parametros_normales y detener_por_jumpscare deben limpiar _en_fade_carga
+	gestor.establecer_fade_carga(true)
+	gestor.restaurar_parametros_normales()
+	assert_true(is_equal_approx(gestor.get_volumen_actual_db(), vol_normal - 2.0), "restaurar_parametros_normales debe limpiar _en_fade_carga y restaurar volumen")
+
+	gestor.establecer_fade_carga(true)
+	gestor.detener_por_jumpscare()
+	gestor.activar_modo_game_over()
+	assert_true(is_equal_approx(gestor.get_volumen_actual_db(), vol_normal - 2.0), "Game Over tras jumpscare durante carga no debe quedar silenciado en -80 dB")
+
+	gestor.restaurar_volumen_predeterminado(true)
+	if tree != null and tree.root != null and gestor.get_parent() == tree.root:
+		tree.root.remove_child(gestor)
+	gestor.free()

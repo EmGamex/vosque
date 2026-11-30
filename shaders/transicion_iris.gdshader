@@ -17,6 +17,7 @@ void fragment() {
 	float radius = (1.0 - progress) * (max_radius * 0.75 + smoothness);
 
 	float dist = distance(uv, center);
-	float alpha = smoothstep(radius - smoothness, radius + smoothness, dist);
+	// Borde duro intencional (smoothness se conserva como margen de radio y compatibilidad con .tres/.tscn)
+	float alpha = step(radius, dist);
 	COLOR = vec4(color.rgb, color.a * alpha);
 }
