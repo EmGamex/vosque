@@ -35,6 +35,7 @@ Cada pantalla debe ser un componente aislado y autónomo, testeable por separado
   * Modo de proceso (`process_mode = PROCESS_MODE_INHERIT` para pantalla activa, `PROCESS_MODE_PAUSABLE` para `Maain`, `PROCESS_MODE_DISABLED` para aparcadas).
   * Apagado de cámaras (`_fijar_camaras`) para que una `Camera2D` oculta no arrastre el viewport.
   * Invocación diferida de foco: `pantalla.call_deferred("enfocar")`.
+  * Estabilización y warmup bajo velo (`_estabilizar_bajo_velo()`): en la primera entrada al juego, coordina `precalentar_para_entrada()` y la suspensión/fade de audio en Web antes de levantar el telón (`_fundir(false)`).
 * **Protección Anti-Spam:** Toda transición de pantalla debe activar inmediatamente la bandera local `_bloqueado = true` para evitar pulsaciones dobles o llamadas concurrentes mientras ocurre el fundido (`_fundir(true)`).
 
 ---

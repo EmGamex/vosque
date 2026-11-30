@@ -94,8 +94,9 @@ func pausar() -> void:
 	var gm := _obtener_gestor_musica()
 	if gm != null:
 		gm.establecer_pausa(true)
-	if has_node("/root/GestorAudioUI"):
-		get_node("/root/GestorAudioUI").reproducir_pausa_abrir()
+	var audio_ui := _obtener_gestor_audio_ui()
+	if audio_ui != null:
+		audio_ui.reproducir_pausa_abrir()
 	if _menu_pausa != null:
 		_menu_pausa.mostrar()
 
@@ -107,8 +108,9 @@ func reanudar() -> void:
 	var gm := _obtener_gestor_musica()
 	if gm != null:
 		gm.establecer_pausa(false)
-	if has_node("/root/GestorAudioUI"):
-		get_node("/root/GestorAudioUI").reproducir_pausa_cerrar()
+	var audio_ui := _obtener_gestor_audio_ui()
+	if audio_ui != null:
+		audio_ui.reproducir_pausa_cerrar()
 	if _menu_pausa != null:
 		_menu_pausa.ocultar()
 
@@ -198,9 +200,11 @@ func _es_plataforma_web() -> bool:
 
 
 func _obtener_gestor_musica() -> Node:
-	if has_node("/root/GestorMusica"):
-		return get_node("/root/GestorMusica")
-	return null
+	return get_node_or_null("/root/GestorMusica")
+
+
+func _obtener_gestor_audio_ui() -> Node:
+	return get_node_or_null("/root/GestorAudioUI")
 
 
 func _finalizar_audio_carga() -> void:
@@ -241,7 +245,6 @@ func _estabilizar_bajo_velo(ruta: String) -> void:
 				await arbol.process_frame
 			if is_inside_tree():
 				await arbol.create_timer(TIEMPO_ESTABILIZACION_WEB_INICIAL_S).timeout
-			_finalizar_audio_carga()
 	elif es_web:
 		await arbol.process_frame
 

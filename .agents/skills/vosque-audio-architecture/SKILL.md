@@ -121,6 +121,9 @@ Valores obligatorios validados por `tests/test_gestor_musica.gd`:
    * **Game Over:** Al abrirse `game_over.tscn`, se llama a `activar_modo_game_over()`. Fija `reproductor.pitch_scale = config.pitch_game_over` ($0.65$), habilita el Reverb en el bus `musica` (`set_bus_effect_enabled(idx, 0, true)`) y despausa el reproductor (`stream_paused = false`), reanudando desde el punto congelado con atmósfera espectral y ralentizada.
 5. **Restauración (`restaurar_parametros_normales`):**
    * Al pulsar *Reintentar* o *Volver al Menú*, restablece `pitch_scale = 1.0`, desactiva el Reverb, restaura el volumen base y conmuta a `&"menu_tutorial"`.
+6. **Protección de Carga Inicial en Web (`establecer_fade_carga` y `establecer_suspension_carga`):**
+   * Durante el warmup inicial en Web, `GestorEscenas` atenúa/suspende temporalmente la música para evitar *glitches* de WebAudio mientras el hilo principal compila shaders, y la restaura antes de abrir la transición.
+   * **Optimización en reposo:** `ControladorMusica` desactiva `_process(delta)` cuando el volumen actual alcanza el objetivo y cachea la referencia/índice del efecto Reverb del bus `musica`.
 
 ---
 
@@ -137,7 +140,7 @@ El subsistema de volumen separa estrictamente el **bus default del juego** del *
 
 > [!WARNING]
 > **No modificar únicamente el `AudioServer` para el bus `musica`:**
-> Como `ControladorMusica._process(delta)` interpola en cada fotograma el volumen del bus `&"musica"` hacia `_calcular_volumen_objetivo()`, cualquier cambio realizado directamente con `AudioServer.set_bus_volume_db(idx_musica, db)` será **sobrescrito en el siguiente frame**.
+> Como `ControladorMusica` gestiona el volumen del bus `&"musica"` interpolando hacia `_calcular_volumen_objetivo()` (con `_process(delta)` activo bajo demanda mientras haya transición de volumen), cualquier cambio realizado directamente con `AudioServer.set_bus_volume_db(idx_musica, db)` será **sobrescrito**.
 
 Para ajustar el volumen de música desde `MenuOpciones`, `GestorPersistencia` o código de juego sin mutar el recurso predeterminado:
 ```gdscript
