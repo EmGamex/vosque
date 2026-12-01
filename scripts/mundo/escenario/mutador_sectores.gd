@@ -15,6 +15,7 @@ var mutacion_en_progreso: bool = false
 var mutacion_pendiente: bool = false
 var swap_ejecutado_en_ciclo: bool = false
 var tween_fade_sectores: Tween = null
+var _token_mutacion: int = 0
 
 
 func _init(p_nodo_raiz: Node2D = null, p_gestor: GestorSectores = null, p_niebla: EfectoNieblaMutacion = null) -> void:
@@ -24,6 +25,7 @@ func _init(p_nodo_raiz: Node2D = null, p_gestor: GestorSectores = null, p_niebla
 
 
 func abortar_mutacion() -> void:
+	_token_mutacion += 1
 	mutacion_pendiente = false
 	mutacion_en_progreso = false
 	restaurar_opacidad_sectores()
@@ -121,6 +123,10 @@ func ejecutar_mutacion_con_fade(
 				nodos_a_mutar.append(nodo_sec)
 
 	var mitad_pausa: float = duracion_pausa * 0.5
+	var es_web: bool = OS.has_feature("web") or OS.get_name() == "Web"
+	_token_mutacion += 1
+	var token_actual: int = _token_mutacion
+
 	tween_fade_sectores = nodo_raiz.create_tween()
 	tween_fade_sectores.set_parallel(true)
 	tween_fade_sectores.set_trans(Tween.TRANS_SINE)
@@ -129,18 +135,73 @@ func ejecutar_mutacion_con_fade(
 	for nodo_sec in nodos_a_mutar:
 		tween_fade_sectores.tween_property(nodo_sec, "modulate:a", 0.0, mitad_pausa)
 
-	tween_fade_sectores.chain().tween_callback(func():
-		swap_ejecutado_en_ciclo = true
-		if OS.has_feature("web") or OS.get_name() == "Web":
-			mutar_sectores_lejanos_progresivo(pos_jugador, catalogo, sectores_a_mutar)
-		else:
+	if es_web:
+		tween_fade_sectores.chain().tween_callback(func():
+			_ejecutar_swap_progresivo_y_fade_in(
+				token_actual,
+				pos_jugador,
+				catalogo,
+				sectores_a_mutar,
+				nodos_a_mutar,
+				mitad_pausa,
+				callback_post_swap
+			)
+		)
+	else:
+		tween_fade_sectores.chain().tween_callback(func():
+			if token_actual != _token_mutacion:
+				return
+			swap_ejecutado_en_ciclo = true
 			mutar_sectores_lejanos(pos_jugador, catalogo, sectores_a_mutar)
-		if callback_post_swap.is_valid():
-			callback_post_swap.call()
-	)
+			if callback_post_swap.is_valid():
+				callback_post_swap.call()
+		)
 
+		for nodo_sec in nodos_a_mutar:
+			tween_fade_sectores.parallel().tween_property(nodo_sec, "modulate:a", 1.0, mitad_pausa)
+
+
+func _ejecutar_swap_progresivo_y_fade_in(
+	token_actual: int,
+	pos_jugador: Vector2,
+	catalogo: Array[PackedScene],
+	sectores_a_mutar: Array[String],
+	nodos_a_mutar: Array[Node2D],
+	duracion_fade_in: float,
+	callback_post_swap: Callable
+) -> void:
+	if token_actual != _token_mutacion:
+		return
+	await mutar_sectores_lejanos_progresivo(pos_jugador, catalogo, sectores_a_mutar)
+	if token_actual != _token_mutacion:
+		return
+	swap_ejecutado_en_ciclo = true
+	if callback_post_swap.is_valid():
+		callback_post_swap.call()
+
+	if nodo_raiz == null or not nodo_raiz.is_inside_tree():
+		restaurar_opacidad_sectores()
+		return
+
+	tween_fade_sectores = nodo_raiz.create_tween()
+	tween_fade_sectores.set_parallel(true)
+	tween_fade_sectores.set_trans(Tween.TRANS_SINE)
+	tween_fade_sectores.set_ease(Tween.EASE_IN_OUT)
 	for nodo_sec in nodos_a_mutar:
-		tween_fade_sectores.parallel().tween_property(nodo_sec, "modulate:a", 1.0, mitad_pausa)
+		if nodo_sec != null and is_instance_valid(nodo_sec):
+			tween_fade_sectores.tween_property(nodo_sec, "modulate:a", 1.0, duracion_fade_in)
+
+
+func _seleccionar_variante_distinta(sector: String, catalogo: Array[PackedScene]) -> PackedScene:
+	var variante_actual_nombre: String = gestor_sectores.variantes_activas.get(sector, "")
+	var candidatos: Array[PackedScene] = []
+	for var_scene in catalogo:
+		if var_scene.resource_path.get_file().get_basename() != variante_actual_nombre:
+			candidatos.append(var_scene)
+
+	if not candidatos.is_empty():
+		return candidatos[randi() % candidatos.size()]
+	return catalogo[randi() % catalogo.size()]
 
 
 func mutar_sectores_lejanos(
@@ -156,23 +217,9 @@ func mutar_sectores_lejanos(
 	for sector in GestorSectores.SECTORES:
 		if sector == cuadrante_activo:
 			continue
-
 		if not sectores_permitidos.is_empty() and not sectores_permitidos.has(sector):
 			continue
-
-		var variante_actual_nombre: String = gestor_sectores.variantes_activas.get(sector, "")
-		var candidatos: Array[PackedScene] = []
-		for var_scene in catalogo:
-			if var_scene.resource_path.get_file().get_basename() != variante_actual_nombre:
-				candidatos.append(var_scene)
-
-		var elegida: PackedScene
-		if not candidatos.is_empty():
-			elegida = candidatos[randi() % candidatos.size()]
-		else:
-			elegida = catalogo[randi() % catalogo.size()]
-
-		gestor_sectores.instanciar_variante_en_sector(sector, elegida)
+		gestor_sectores.instanciar_variante_en_sector(sector, _seleccionar_variante_distinta(sector, catalogo))
 
 	return cuadrante_activo
 
@@ -191,23 +238,10 @@ func mutar_sectores_lejanos_progresivo(
 	for sector in GestorSectores.SECTORES:
 		if sector == cuadrante_activo:
 			continue
-
 		if not sectores_permitidos.is_empty() and not sectores_permitidos.has(sector):
 			continue
 
-		var variante_actual_nombre: String = gestor_sectores.variantes_activas.get(sector, "")
-		var candidatos: Array[PackedScene] = []
-		for var_scene in catalogo:
-			if var_scene.resource_path.get_file().get_basename() != variante_actual_nombre:
-				candidatos.append(var_scene)
-
-		var elegida: PackedScene
-		if not candidatos.is_empty():
-			elegida = candidatos[randi() % candidatos.size()]
-		else:
-			elegida = catalogo[randi() % catalogo.size()]
-
-		gestor_sectores.instanciar_variante_en_sector(sector, elegida)
+		gestor_sectores.instanciar_variante_en_sector(sector, _seleccionar_variante_distinta(sector, catalogo))
 
 		if arbol != null and not Engine.is_editor_hint():
 			await arbol.process_frame

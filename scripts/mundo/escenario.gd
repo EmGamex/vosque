@@ -63,6 +63,11 @@ var ultimo_marcador_desatasco: Vector2:
 	set(v): resolutor_atascamiento.ultimo_marcador_desatasco = v
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and gestor_sectores != null:
+		gestor_sectores.liberar_pool()
+
+
 func _ready() -> void:
 	y_sort_enabled = true
 	_inicializar_subcontroladores()
@@ -116,16 +121,18 @@ func actualizar_iluminacion_ambiental(notas_recolectadas: int, duracion_transici
 
 
 func _resolver_referencias_objetivos() -> void:
-	if objetivo_jugador == null:
+	var jugador_valido: bool = objetivo_jugador != null and is_instance_valid(objetivo_jugador)
+	if not jugador_valido:
 		if is_inside_tree():
 			objetivo_jugador = get_tree().get_first_node_in_group("jugador") as Node2D
 		if objetivo_jugador == null and get_parent() != null:
 			objetivo_jugador = get_parent().find_child("personaje", true, false) as Node2D
 
-	if objetivo_enemigo == null and get_parent() != null:
+	var enemigo_valido: bool = objetivo_enemigo != null and is_instance_valid(objetivo_enemigo)
+	if not enemigo_valido and get_parent() != null:
 		objetivo_enemigo = get_parent().find_child("Enemigo", true, false) as CharacterBody2D
 
-	if _efecto_niebla == null:
+	if _efecto_niebla == null or not is_instance_valid(_efecto_niebla):
 		_efecto_niebla = get_node_or_null("EfectoNieblaMutacion") as EfectoNieblaMutacion
 	if _efecto_niebla != null:
 		if _efecto_niebla.objetivo_jugador == null:
