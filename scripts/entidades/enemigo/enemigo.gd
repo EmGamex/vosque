@@ -44,6 +44,45 @@ const VELOCIDADES_MONSTRUO: Array[float] = [
 @export_range(50.0, 3000.0, 10.0, "suffix:px/s") var speed: float = 500.0
 @export_range(0.0, 10000.0, 50.0, "suffix:px/s²") var acceleration: float = 3500.0
 
+@export_group("Animación de Flotación")
+@export var flotacion_activa: bool = true:
+	set(value):
+		if flotacion_activa == value:
+			return
+		flotacion_activa = value
+		_actualizar_animacion_flotacion()
+@export_range(0.0, 64.0, 0.5, "suffix:px") var amplitud_flotacion: float = 8.0:
+	set(value):
+		if is_equal_approx(amplitud_flotacion, value):
+			return
+		amplitud_flotacion = value
+		_actualizar_animacion_flotacion()
+@export_range(0.1, 5.0, 0.05, "suffix:s") var duracion_flotacion: float = 1.1:
+	set(value):
+		var valor_seguro := maxf(value, 0.1)
+		if is_equal_approx(duracion_flotacion, valor_seguro):
+			return
+		duracion_flotacion = valor_seguro
+		_actualizar_animacion_flotacion()
+@export var transicion_flotacion: Tween.TransitionType = Tween.TRANS_SINE:
+	set(value):
+		if transicion_flotacion == value:
+			return
+		transicion_flotacion = value
+		_actualizar_animacion_flotacion()
+@export var easing_flotacion: Tween.EaseType = Tween.EASE_IN_OUT:
+	set(value):
+		if easing_flotacion == value:
+			return
+		easing_flotacion = value
+		_actualizar_animacion_flotacion()
+@export var previsualizar_flotacion_editor: bool = false:
+	set(value):
+		if previsualizar_flotacion_editor == value:
+			return
+		previsualizar_flotacion_editor = value
+		_actualizar_animacion_flotacion()
+
 # --- Estado Interno ---
 var hibernando: bool = false
 var ia_pausada: bool = false
@@ -53,6 +92,8 @@ var tiene_linea_vision: bool = true
 var punto_impacto_local: Vector2 = Vector2.ZERO
 var _tiempo_niebla_restante: float = 0.0
 var _objetivo_en_area: Node2D = null
+var _tween_flotacion: Tween = null
+var _posicion_base_boceto_y: float = 0.0
 
 var debug_dibujar_rayo: bool:
 	get:
@@ -62,6 +103,7 @@ var debug_dibujar_rayo: bool:
 			_depurador_visual.dibujar_activo = val
 
 # --- Referencias de Nodos ---
+@onready var _boceto_visual: Node2D = get_node_or_null("BocetoVisual") as Node2D
 @onready var _area_captura: Area2D = get_node_or_null("AreaCaptura") as Area2D
 @onready var _raycast_vision: RayCast2D = get_node_or_null("RayCastVision") as RayCast2D
 @onready var _depurador_visual: DepuradorVisualEnemigo = get_node_or_null("DepuradorVisualEnemigo") as DepuradorVisualEnemigo
@@ -72,12 +114,31 @@ func _ready() -> void:
 	add_to_group("monstruo")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 
+	if _boceto_visual != null:
+		_posicion_base_boceto_y = _boceto_visual.position.y
+
 	_resolver_objetivo()
 	_conectar_area_captura()
 	_configurar_raycast_vision()
 
 	if (not Engine.is_editor_hint() or is_in_group("modo_test")) and hibernar_al_iniciar:
 		hibernar()
+	else:
+		_actualizar_animacion_flotacion()
+
+
+func _exit_tree() -> void:
+	_detener_animacion_flotacion(true)
+
+
+func _validate_property(property: Dictionary) -> void:
+	if property.get("name", "") == "previsualizar_flotacion_editor":
+		property["usage"] = int(property.get("usage", PROPERTY_USAGE_DEFAULT)) & ~PROPERTY_USAGE_STORAGE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EDITOR_PRE_SAVE and Engine.is_editor_hint():
+		_detener_animacion_flotacion(true)
 
 
 func _physics_process(delta: float) -> void:
@@ -150,6 +211,7 @@ func hibernar() -> void:
 	_tiempo_niebla_restante = 0.0
 	modulador_velocidad_niebla = 1.0
 	_objetivo_en_area = null
+	_detener_animacion_flotacion(true)
 	hibernado.emit()
 
 
@@ -160,6 +222,7 @@ func despertar(velocidad_inicial: float = VELOCIDAD_DESPERTAR_DEFECTO) -> void:
 	speed = velocidad_inicial
 	acceleration = ACELERACION_CONSTANTE
 	velocity = Vector2.ZERO
+	_actualizar_animacion_flotacion()
 	despertado.emit(velocidad_inicial)
 
 
@@ -251,7 +314,73 @@ func _intentar_capturar(body: Node2D) -> void:
 
 	_capturado = true
 	velocity = Vector2.ZERO
+	_detener_animacion_flotacion(true)
 	var gestor_musica := get_node_or_null("/root/GestorMusica")
 	if gestor_musica != null:
 		gestor_musica.detener_por_jumpscare()
 	jugador_capturado.emit(global_position)
+
+
+# --- Animación de Flotación ---
+func _debe_flotar() -> bool:
+	if not flotacion_activa or amplitud_flotacion <= 0.0:
+		return false
+	if Engine.is_editor_hint() and not is_in_group("modo_test"):
+		return previsualizar_flotacion_editor
+	return not hibernando and not _capturado
+
+
+func _actualizar_animacion_flotacion() -> void:
+	if _debe_flotar():
+		_iniciar_animacion_flotacion()
+	else:
+		_detener_animacion_flotacion(true)
+
+
+func _iniciar_animacion_flotacion() -> void:
+	if _boceto_visual == null or not is_inside_tree():
+		return
+
+	_detener_animacion_flotacion(true)
+	var destino_superior: float = _posicion_base_boceto_y - amplitud_flotacion
+	var duracion_inicial: float = maxf(duracion_flotacion * 0.5, 0.05)
+
+	_tween_flotacion = create_tween()
+	_tween_flotacion.tween_property(
+		_boceto_visual,
+		"position:y",
+		destino_superior,
+		duracion_inicial
+	).set_trans(transicion_flotacion).set_ease(easing_flotacion)
+	_tween_flotacion.tween_callback(_iniciar_loop_flotacion)
+
+
+func _iniciar_loop_flotacion() -> void:
+	if _boceto_visual == null or not is_inside_tree() or not _debe_flotar():
+		return
+
+	var destino_superior: float = _posicion_base_boceto_y - amplitud_flotacion
+	var destino_inferior: float = _posicion_base_boceto_y + amplitud_flotacion
+
+	_tween_flotacion = create_tween()
+	_tween_flotacion.set_loops()
+	_tween_flotacion.tween_property(
+		_boceto_visual,
+		"position:y",
+		destino_inferior,
+		duracion_flotacion
+	).set_trans(transicion_flotacion).set_ease(easing_flotacion)
+	_tween_flotacion.tween_property(
+		_boceto_visual,
+		"position:y",
+		destino_superior,
+		duracion_flotacion
+	).set_trans(transicion_flotacion).set_ease(easing_flotacion)
+
+
+func _detener_animacion_flotacion(restaurar_posicion: bool = true) -> void:
+	if _tween_flotacion != null and _tween_flotacion.is_valid():
+		_tween_flotacion.kill()
+	_tween_flotacion = null
+	if restaurar_posicion and _boceto_visual != null:
+		_boceto_visual.position.y = _posicion_base_boceto_y

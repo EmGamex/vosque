@@ -325,3 +325,43 @@ func test_captura_tras_desactivar_god_mode_en_area() -> void:
 
 	enemigo.free()
 	mock_jugador.free()
+
+
+func test_flotacion_ciclo_vida_y_configuracion() -> void:
+	var escena_enemigo := preload("res://escenas/enemigo.tscn")
+	var enemigo := escena_enemigo.instantiate() as Enemigo
+	enemigo.add_to_group("modo_test")
+	enemigo.hibernar_al_iniciar = true
+	add_child(enemigo)
+
+	var boceto := enemigo.get_node("BocetoVisual") as Node2D
+	assert_not_null(boceto, "La escena enemigo.tscn debe contener BocetoVisual")
+	assert_null(enemigo.get("_tween_flotacion"), "En hibernación no debe haber tween de flotación activo")
+	assert_eq(boceto.position.y, 0.0, "En hibernación BocetoVisual debe permanecer en su posición base")
+
+	enemigo.despertar(500.0)
+	var tween_activo: Tween = enemigo.get("_tween_flotacion")
+	assert_not_null(tween_activo, "Al despertar con flotacion_activa = true, debe crear el tween")
+	assert_true(tween_activo.is_valid(), "El tween de flotación debe ser válido al despertar")
+
+	enemigo.flotacion_activa = false
+	assert_null(enemigo.get("_tween_flotacion"), "Al desactivar flotacion_activa, el tween debe detenerse")
+	assert_eq(boceto.position.y, 0.0, "Al desactivar flotacion_activa, BocetoVisual debe volver a su posición base")
+
+	enemigo.flotacion_activa = true
+	assert_not_null(enemigo.get("_tween_flotacion"), "Al reactivar flotacion_activa despierto, debe recrear el tween")
+
+	enemigo.hibernar()
+	assert_null(enemigo.get("_tween_flotacion"), "Al hibernar, el tween de flotación debe detenerse")
+	assert_eq(boceto.position.y, 0.0, "Al hibernar, BocetoVisual debe restaurar su posición base")
+
+	enemigo.free()
+
+
+func test_flotacion_sin_boceto_ni_arbol_no_falla() -> void:
+	var enemigo := Enemigo.new()
+	enemigo.add_to_group("modo_test")
+	enemigo.despertar(500.0)
+	assert_null(enemigo.get("_tween_flotacion"), "Sin BocetoVisual ni árbol no debe crear tween")
+	enemigo.hibernar()
+	enemigo.free()
