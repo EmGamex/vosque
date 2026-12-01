@@ -81,16 +81,23 @@ func obtener_cuadrante(pos_global: Vector2) -> String:
 	return y_str + x_str
 
 
+func obtener_marcadores_nota_sector(sector: String) -> Array[Marker2D]:
+	var resultado: Array[Marker2D] = []
+	var instancia: Node2D = instancias_sectores.get(sector)
+	if instancia == null or not is_instance_valid(instancia):
+		return resultado
+	for child in instancia.find_children("", "Marker2D", true, false):
+		if child.is_in_group("puntos_nota") and child is Marker2D:
+			resultado.append(child as Marker2D)
+	return resultado
+
+
 func obtener_marcadores_nota_sectores_mutados(cuadrante_excluido: String = "") -> Array[Marker2D]:
 	var resultado: Array[Marker2D] = []
 	for sector in SECTORES:
 		if not cuadrante_excluido.is_empty() and sector == cuadrante_excluido:
 			continue
-		var instancia: Node2D = instancias_sectores.get(sector)
-		if instancia != null and is_instance_valid(instancia):
-			for child in instancia.find_children("", "Marker2D", true, false):
-				if child.is_in_group("puntos_nota") and child is Marker2D:
-					resultado.append(child as Marker2D)
+		resultado.append_array(obtener_marcadores_nota_sector(sector))
 	return resultado
 
 

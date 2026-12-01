@@ -61,10 +61,8 @@ texture_scale = 1.09375
 position = Vector2(0, 8)
 scale = Vector2(0.72691774, 0.7269177)
 sprite_frames = ExtResource("6_kmopf")
-animation = &"idle"
+animation = &"correr"
 autoplay = "idle"
-frame = 44
-frame_progress = 0.5064677
 
 [node name="IndicadorEstamina" parent="." unique_id=21503489 instance=ExtResource("11_kmopf")]
 position = Vector2(0, -60)
