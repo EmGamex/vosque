@@ -5,9 +5,21 @@ extends Node2D
 ## Componente modular para proyectar un indicador visual en el borde de la pantalla
 ## cuando la entidad que lo contiene sale del campo de visión de la cámara.
 
-@export var habilitar: bool = true
-@export var textura: Texture2D = preload("res://icon.svg")
-@export var rotar_hacia_objetivo: bool = false
+@export var habilitar: bool = true:
+	set(valor):
+		habilitar = valor
+		if is_inside_tree() and not Engine.is_editor_hint():
+			_actualizar_estado_visibilidad()
+@export var textura: Texture2D = preload("res://icon.svg"):
+	set(valor):
+		textura = valor
+		if _sprite != null and is_instance_valid(_sprite):
+			_sprite.texture = textura
+@export var rotar_hacia_objetivo: bool = false:
+	set(valor):
+		rotar_hacia_objetivo = valor
+		if not rotar_hacia_objetivo and _sprite != null and is_instance_valid(_sprite):
+			_sprite.rotation = 0.0
 @export var margen_pantalla: float = 36.0
 @export var escala: Vector2 = Vector2.ONE
 @export var color_modulacion: Color = Color.WHITE
@@ -26,14 +38,10 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 
+	set_process(false)
 	_conectar_padre()
 	_inicializar_componentes()
-
-
-func _exit_tree() -> void:
-	if _capa_canvas != null and is_instance_valid(_capa_canvas):
-		_capa_canvas.queue_free()
-		_capa_canvas = null
+	_actualizar_estado_visibilidad()
 
 
 func _conectar_padre() -> void:
@@ -102,8 +110,20 @@ func _on_padre_hibernado() -> void:
 
 
 func _on_padre_despertado(_vel: float) -> void:
-	if _notifier != null and not _notifier.is_on_screen() and _debe_estar_activo():
-		_mostrar_fade()
+	_actualizar_estado_visibilidad()
+
+
+func _actualizar_estado_visibilidad() -> void:
+	if not _debe_estar_activo():
+		if _indicador_visible or (_sprite != null and _sprite.visible):
+			_ocultar_fade(true)
+		return
+
+	if _notifier != null and not _notifier.is_on_screen():
+		if not _indicador_visible:
+			_mostrar_fade()
+	elif _indicador_visible:
+		_ocultar_fade()
 
 
 func _debe_estar_activo() -> bool:
@@ -124,6 +144,8 @@ func _mostrar_fade() -> void:
 		return
 	_indicador_visible = true
 	_sprite.visible = true
+	set_process(true)
+	_actualizar_posicion_pantalla()
 	if _tween_fade != null and _tween_fade.is_valid():
 		_tween_fade.kill()
 
@@ -134,6 +156,7 @@ func _mostrar_fade() -> void:
 
 func _ocultar_fade(instantaneo: bool = false) -> void:
 	if _sprite == null or not is_instance_valid(_sprite):
+		set_process(false)
 		return
 	_indicador_visible = false
 	if _tween_fade != null and _tween_fade.is_valid():
@@ -142,13 +165,15 @@ func _ocultar_fade(instantaneo: bool = false) -> void:
 	if instantaneo or duracion_fade <= 0.0:
 		_sprite.modulate.a = 0.0
 		_sprite.visible = false
+		set_process(false)
 		return
 
 	_tween_fade = create_tween()
 	_tween_fade.tween_property(_sprite, "modulate:a", 0.0, duracion_fade)
 	_tween_fade.tween_callback(func():
-		if not _indicador_visible and _sprite != null:
+		if not _indicador_visible and _sprite != null and is_instance_valid(_sprite):
 			_sprite.visible = false
+			set_process(false)
 	)
 
 
@@ -160,24 +185,12 @@ func _process(_delta: float) -> void:
 
 func _actualizar_posicion_pantalla() -> void:
 	if not _debe_estar_activo():
-		if _indicador_visible or (_sprite != null and _sprite.visible):
-			_ocultar_fade(true)
+		_ocultar_fade(true)
 		return
-
-	var esta_en_pantalla: bool = _notifier != null and _notifier.is_on_screen()
-	if esta_en_pantalla:
-		if _indicador_visible:
-			_ocultar_fade()
-		return
-	else:
-		if not _indicador_visible:
-			_mostrar_fade()
 
 	if _sprite == null or not is_instance_valid(_sprite) or not _sprite.visible:
+		set_process(false)
 		return
-
-	if _sprite.texture == null and textura != null:
-		_sprite.texture = textura
 
 	var viewport := get_viewport()
 	if viewport == null:
@@ -223,5 +236,3 @@ func _actualizar_posicion_pantalla() -> void:
 
 	if rotar_hacia_objetivo:
 		_sprite.rotation = dir.angle()
-	else:
-		_sprite.rotation = 0.0
