@@ -18,6 +18,12 @@ const FACTOR_RALENTIZACION_NIEBLA: float = 0.5
 const DURACION_RALENTIZACION_OSCURIDAD_DEFECTO: float = 0.4
 const MASCARA_COLISION_ENTORNO: int = 1
 
+const FLOTACION_AMPLITUD_DEFECTO: float = 8.0
+const FLOTACION_DURACION_DEFECTO: float = 1.1
+const FLOTACION_DURACION_MINIMA: float = 0.1
+const FLOTACION_FACTOR_ARRANQUE: float = 0.5
+const FLOTACION_DURACION_ARRANQUE_MINIMA: float = 0.05
+
 # Radios de referencia para depuración visual y áreas físicas
 const RADIO_COLISION_CUERPO: float = 42.0
 const RADIO_AREA_CAPTURA: float = 56.0
@@ -41,8 +47,8 @@ const VELOCIDADES_MONSTRUO: Array[float] = [
 @export var hibernar_al_iniciar: bool = true
 
 @export_group("Físicas de Persecución")
-@export_range(50.0, 3000.0, 10.0, "suffix:px/s") var speed: float = 500.0
-@export_range(0.0, 10000.0, 50.0, "suffix:px/s²") var acceleration: float = 3500.0
+@export_range(50.0, 3000.0, 10.0, "suffix:px/s") var speed: float = VELOCIDAD_DESPERTAR_DEFECTO
+@export_range(0.0, 10000.0, 50.0, "suffix:px/s²") var acceleration: float = ACELERACION_CONSTANTE
 
 @export_group("Animación de Flotación")
 @export var flotacion_activa: bool = true:
@@ -51,15 +57,15 @@ const VELOCIDADES_MONSTRUO: Array[float] = [
 			return
 		flotacion_activa = value
 		_actualizar_animacion_flotacion()
-@export_range(0.0, 64.0, 0.5, "suffix:px") var amplitud_flotacion: float = 8.0:
+@export_range(0.0, 64.0, 0.5, "suffix:px") var amplitud_flotacion: float = FLOTACION_AMPLITUD_DEFECTO:
 	set(value):
 		if is_equal_approx(amplitud_flotacion, value):
 			return
 		amplitud_flotacion = value
 		_actualizar_animacion_flotacion()
-@export_range(0.1, 5.0, 0.05, "suffix:s") var duracion_flotacion: float = 1.1:
+@export_range(0.1, 5.0, 0.05, "suffix:s") var duracion_flotacion: float = FLOTACION_DURACION_DEFECTO:
 	set(value):
-		var valor_seguro := maxf(value, 0.1)
+		var valor_seguro := maxf(value, FLOTACION_DURACION_MINIMA)
 		if is_equal_approx(duracion_flotacion, valor_seguro):
 			return
 		duracion_flotacion = valor_seguro
@@ -128,7 +134,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_detener_animacion_flotacion(true)
+	_detener_animacion_flotacion()
 
 
 func _validate_property(property: Dictionary) -> void:
@@ -138,7 +144,7 @@ func _validate_property(property: Dictionary) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_EDITOR_PRE_SAVE and Engine.is_editor_hint():
-		_detener_animacion_flotacion(true)
+		_detener_animacion_flotacion()
 
 
 func _physics_process(delta: float) -> void:
@@ -211,7 +217,7 @@ func hibernar() -> void:
 	_tiempo_niebla_restante = 0.0
 	modulador_velocidad_niebla = 1.0
 	_objetivo_en_area = null
-	_detener_animacion_flotacion(true)
+	_detener_animacion_flotacion()
 	hibernado.emit()
 
 
@@ -314,7 +320,7 @@ func _intentar_capturar(body: Node2D) -> void:
 
 	_capturado = true
 	velocity = Vector2.ZERO
-	_detener_animacion_flotacion(true)
+	_detener_animacion_flotacion()
 	var gestor_musica := get_node_or_null("/root/GestorMusica")
 	if gestor_musica != null:
 		gestor_musica.detener_por_jumpscare()
@@ -331,27 +337,24 @@ func _debe_flotar() -> bool:
 
 
 func _actualizar_animacion_flotacion() -> void:
+	if not is_node_ready():
+		return
 	if _debe_flotar():
 		_iniciar_animacion_flotacion()
 	else:
-		_detener_animacion_flotacion(true)
+		_detener_animacion_flotacion()
 
 
 func _iniciar_animacion_flotacion() -> void:
 	if _boceto_visual == null or not is_inside_tree():
 		return
 
-	_detener_animacion_flotacion(true)
+	_detener_animacion_flotacion()
 	var destino_superior: float = _posicion_base_boceto_y - amplitud_flotacion
-	var duracion_inicial: float = maxf(duracion_flotacion * 0.5, 0.05)
+	var duracion_inicial: float = maxf(duracion_flotacion * FLOTACION_FACTOR_ARRANQUE, FLOTACION_DURACION_ARRANQUE_MINIMA)
 
 	_tween_flotacion = create_tween()
-	_tween_flotacion.tween_property(
-		_boceto_visual,
-		"position:y",
-		destino_superior,
-		duracion_inicial
-	).set_trans(transicion_flotacion).set_ease(easing_flotacion)
+	_agregar_paso_flotacion(_tween_flotacion, destino_superior, duracion_inicial)
 	_tween_flotacion.tween_callback(_iniciar_loop_flotacion)
 
 
@@ -364,23 +367,22 @@ func _iniciar_loop_flotacion() -> void:
 
 	_tween_flotacion = create_tween()
 	_tween_flotacion.set_loops()
-	_tween_flotacion.tween_property(
+	_agregar_paso_flotacion(_tween_flotacion, destino_inferior, duracion_flotacion)
+	_agregar_paso_flotacion(_tween_flotacion, destino_superior, duracion_flotacion)
+
+
+func _agregar_paso_flotacion(tween: Tween, destino_y: float, duracion: float) -> void:
+	tween.tween_property(
 		_boceto_visual,
 		"position:y",
-		destino_inferior,
-		duracion_flotacion
-	).set_trans(transicion_flotacion).set_ease(easing_flotacion)
-	_tween_flotacion.tween_property(
-		_boceto_visual,
-		"position:y",
-		destino_superior,
-		duracion_flotacion
+		destino_y,
+		duracion
 	).set_trans(transicion_flotacion).set_ease(easing_flotacion)
 
 
-func _detener_animacion_flotacion(restaurar_posicion: bool = true) -> void:
+func _detener_animacion_flotacion() -> void:
 	if _tween_flotacion != null and _tween_flotacion.is_valid():
 		_tween_flotacion.kill()
 	_tween_flotacion = null
-	if restaurar_posicion and _boceto_visual != null:
+	if _boceto_visual != null:
 		_boceto_visual.position.y = _posicion_base_boceto_y
