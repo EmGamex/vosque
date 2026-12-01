@@ -2,7 +2,7 @@
 class_name Enemigo
 extends CharacterBody2D
 
-## Boceto del enemigo perseguidor: sigue al jugador y dispara Game Over al contacto.
+## Enemigo perseguidor: sigue al jugador y dispara Game Over al contacto.
 
 signal despertado(velocidad_inicial: float)
 signal hibernado
@@ -21,15 +21,6 @@ const MASCARA_COLISION_ENTORNO: int = 1
 # Radios de referencia para depuración visual y áreas físicas
 const RADIO_COLISION_CUERPO: float = 42.0
 const RADIO_AREA_CAPTURA: float = 56.0
-const UMBRAL_MOVIMIENTO_MINIMO_SQ: float = 1.0
-
-# --- Constantes de Depuración Visual ---
-const INTERVALO_MUESTREO_ESTELA: float = 0.04
-const MAX_PUNTOS_ESTELA: int = 45
-const UMBRAL_VELOCIDAD_FLECHA_SQ: float = 10.0
-const FACTOR_LONGITUD_FLECHA_VELOCIDAD: float = 0.15
-const LONGITUD_MIN_FLECHA_VELOCIDAD: float = 20.0
-const LONGITUD_MAX_FLECHA_VELOCIDAD: float = 75.0
 
 const VELOCIDADES_MONSTRUO: Array[float] = [
 	0.0,   # Nota 0 (Hibernación / Tutorial)
@@ -45,6 +36,7 @@ const VELOCIDADES_MONSTRUO: Array[float] = [
 	920.0  # Nota 10+ (Tope máximo estricto)
 ]
 
+# --- Propiedades Exportadas ---
 @export var objetivo: Node2D
 @export var hibernar_al_iniciar: bool = true
 
@@ -52,12 +44,15 @@ const VELOCIDADES_MONSTRUO: Array[float] = [
 @export_range(50.0, 3000.0, 10.0, "suffix:px/s") var speed: float = 500.0
 @export_range(0.0, 10000.0, 50.0, "suffix:px/s²") var acceleration: float = 3500.0
 
+# --- Estado Interno ---
 var hibernando: bool = false
 var ia_pausada: bool = false
 var modulador_velocidad_niebla: float = 1.0
 var _capturado: bool = false
 var tiene_linea_vision: bool = true
 var punto_impacto_local: Vector2 = Vector2.ZERO
+var _tiempo_niebla_restante: float = 0.0
+var _objetivo_en_area: Node2D = null
 
 var debug_dibujar_rayo: bool:
 	get:
@@ -66,22 +61,68 @@ var debug_dibujar_rayo: bool:
 		if _depurador_visual != null:
 			_depurador_visual.dibujar_activo = val
 
+# --- Referencias de Nodos ---
 @onready var _area_captura: Area2D = get_node_or_null("AreaCaptura") as Area2D
-@onready var _contenedor_visual: Node2D = get_node_or_null("BocetoVisual") as Node2D
 @onready var _raycast_vision: RayCast2D = get_node_or_null("RayCastVision") as RayCast2D
 @onready var _depurador_visual: DepuradorVisualEnemigo = get_node_or_null("DepuradorVisualEnemigo") as DepuradorVisualEnemigo
 
 
+# --- Ciclo de Vida ---
 func _ready() -> void:
 	add_to_group("monstruo")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	if objetivo == null:
-		if is_inside_tree():
-			objetivo = get_tree().get_first_node_in_group("jugador") as Node2D
-		if objetivo == null and get_parent() != null:
-			objetivo = get_parent().get_node_or_null("personaje") as Node2D
-	if _area_captura != null:
+
+	_resolver_objetivo()
+	_conectar_area_captura()
+	_configurar_raycast_vision()
+
+	if (not Engine.is_editor_hint() or is_in_group("modo_test")) and hibernar_al_iniciar:
+		hibernar()
+
+
+func _physics_process(delta: float) -> void:
+	_actualizar_temporizador_niebla(delta)
+
+	if ia_pausada:
+		velocity = Vector2.ZERO
+		return
+	if hibernando or _capturado or objetivo == null or not is_instance_valid(objetivo):
+		return
+
+	_actualizar_linea_vision()
+
+	var velocidad_deseada: float = obtener_velocidad_efectiva()
+	var direccion: Vector2 = global_position.direction_to(objetivo.global_position)
+	velocity = velocity.move_toward(direccion * velocidad_deseada, acceleration * delta)
+
+	move_and_slide()
+
+	if _objetivo_en_area != null:
+		if is_instance_valid(_objetivo_en_area):
+			_intentar_capturar(_objetivo_en_area)
+		else:
+			_objetivo_en_area = null
+
+
+func _resolver_objetivo() -> void:
+	if objetivo != null:
+		return
+	if is_inside_tree():
+		objetivo = get_tree().get_first_node_in_group("jugador") as Node2D
+	if objetivo == null and get_parent() != null:
+		objetivo = get_parent().get_node_or_null("personaje") as Node2D
+
+
+func _conectar_area_captura() -> void:
+	if _area_captura == null:
+		return
+	if not _area_captura.body_entered.is_connected(_on_body_entered):
 		_area_captura.body_entered.connect(_on_body_entered)
+	if not _area_captura.body_exited.is_connected(_on_body_exited):
+		_area_captura.body_exited.connect(_on_body_exited)
+
+
+func _configurar_raycast_vision() -> void:
 	if _raycast_vision == null:
 		_raycast_vision = RayCast2D.new()
 		_raycast_vision.name = "RayCastVision"
@@ -90,14 +131,14 @@ func _ready() -> void:
 		_raycast_vision.collide_with_bodies = true
 		add_child(_raycast_vision)
 
+	# Se actualiza bajo demanda con force_raycast_update(); desactivar el paso automático evita doble raycast.
+	_raycast_vision.enabled = false
 	_raycast_vision.add_exception(self)
 	if objetivo != null:
 		_raycast_vision.add_exception(objetivo)
 
-	if (not Engine.is_editor_hint() or is_in_group("modo_test")) and hibernar_al_iniciar:
-		hibernar()
 
-
+# --- API Pública ---
 func hibernar() -> void:
 	hibernando = true
 	visible = false
@@ -106,6 +147,9 @@ func hibernar() -> void:
 	velocity = Vector2.ZERO
 	speed = VELOCIDADES_MONSTRUO[0]
 	acceleration = ACELERACION_CONSTANTE
+	_tiempo_niebla_restante = 0.0
+	modulador_velocidad_niebla = 1.0
+	_objetivo_en_area = null
 	hibernado.emit()
 
 
@@ -134,37 +178,28 @@ static func obtener_velocidad_por_nota(notas: int) -> float:
 
 func modular_velocidad_niebla(activa: bool) -> void:
 	modulador_velocidad_niebla = FACTOR_RALENTIZACION_NIEBLA if activa else 1.0
+	if not activa:
+		_tiempo_niebla_restante = 0.0
 
 
 func reducir_velocidad_oscuridad(duracion: float = DURACION_RALENTIZACION_OSCURIDAD_DEFECTO) -> void:
+	if duracion <= 0.0:
+		return
 	modular_velocidad_niebla(true)
-	var tree := get_tree()
-	if tree != null and duracion > 0.0:
-		var timer := tree.create_timer(duracion)
-		timer.timeout.connect(func(): modular_velocidad_niebla(false))
+	_tiempo_niebla_restante = maxf(_tiempo_niebla_restante, duracion)
 
 
 func obtener_velocidad_efectiva() -> float:
 	return speed * modulador_velocidad_niebla
 
 
-func _physics_process(delta: float) -> void:
-	if ia_pausada:
-		velocity = Vector2.ZERO
+# --- Físicas y Percepción ---
+func _actualizar_temporizador_niebla(delta: float) -> void:
+	if _tiempo_niebla_restante <= 0.0:
 		return
-	if hibernando or _capturado or objetivo == null or not is_instance_valid(objetivo):
-		return
-
-	_actualizar_linea_vision()
-
-	var velocidad_deseada: float = obtener_velocidad_efectiva()
-	var direccion: Vector2 = global_position.direction_to(objetivo.global_position)
-	velocity = velocity.move_toward(direccion * velocidad_deseada, acceleration * delta)
-	if velocity.length_squared() > UMBRAL_MOVIMIENTO_MINIMO_SQ and _contenedor_visual != null:
-		_contenedor_visual.rotation = velocity.angle()
-
-	move_and_slide()
-	_comprobar_captura_continua()
+	_tiempo_niebla_restante -= delta
+	if _tiempo_niebla_restante <= 0.0:
+		modular_velocidad_niebla(false)
 
 
 func _actualizar_linea_vision() -> void:
@@ -177,7 +212,7 @@ func _actualizar_linea_vision() -> void:
 	_raycast_vision.force_raycast_update()
 
 	if _raycast_vision.is_colliding():
-		var colisionador = _raycast_vision.get_collider()
+		var colisionador: Object = _raycast_vision.get_collider()
 		# Si colisiona con el jugador, el camino hacia él está despejado
 		if colisionador == objetivo or colisionador is Personaje:
 			tiene_linea_vision = true
@@ -190,33 +225,33 @@ func _actualizar_linea_vision() -> void:
 		punto_impacto_local = posicion_objetivo_local
 
 
+# --- Captura ---
+func _es_objetivo_capturable(body: Node2D) -> bool:
+	return body is Personaje or body == objetivo
+
+
 func _on_body_entered(body: Node2D) -> void:
-	_intentar_capturar(body)
+	if _es_objetivo_capturable(body):
+		_objetivo_en_area = body
+		_intentar_capturar(body)
+
+
+func _on_body_exited(body: Node2D) -> void:
+	if body == _objetivo_en_area:
+		_objetivo_en_area = null
 
 
 func _intentar_capturar(body: Node2D) -> void:
 	if _capturado or hibernando or ia_pausada:
 		return
-	if body is Personaje or body == objetivo:
-		if body.get("god_mode") == true:
-			return
-		_capturado = true
-		velocity = Vector2.ZERO
-		if has_node("/root/GestorMusica"):
-			get_node("/root/GestorMusica").detener_por_jumpscare()
-		jugador_capturado.emit(global_position)
-
-
-func _comprobar_captura_continua() -> void:
-	if _capturado or hibernando or ia_pausada or _area_captura == null:
+	if not _es_objetivo_capturable(body):
 		return
-	for body in _area_captura.get_overlapping_bodies():
-		if body is Personaje or body == objetivo:
-			if body.get("god_mode") == true:
-				continue
-			_capturado = true
-			velocity = Vector2.ZERO
-			if has_node("/root/GestorMusica"):
-				get_node("/root/GestorMusica").detener_por_jumpscare()
-			jugador_capturado.emit(global_position)
-			break
+	if body.get("god_mode") == true:
+		return
+
+	_capturado = true
+	velocity = Vector2.ZERO
+	var gestor_musica := get_node_or_null("/root/GestorMusica")
+	if gestor_musica != null:
+		gestor_musica.detener_por_jumpscare()
+	jugador_capturado.emit(global_position)

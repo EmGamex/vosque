@@ -1,11 +1,12 @@
 [gd_scene format=3 uid="uid://cdg7eeqnykjnu"]
 
 [ext_resource type="Script" uid="uid://ccr00dcd1n8h6" path="res://scripts/entidades/enemigo/enemigo.gd" id="1_sms58"]
-[ext_resource type="Material" uid="uid://c1pvk48d3mcik" path="res://recursos/iluminacion/mat_ojos_monstruo.tres" id="2_uhebs"]
+[ext_resource type="Texture2D" uid="uid://1dcdyoaad2la" path="res://graficos/enemigo/enemigo_normal.png" id="2_r6fnk"]
 [ext_resource type="Script" uid="uid://h4hect76vhd8" path="res://scripts/entidades/enemigo/indicador_fuera_pantalla.gd" id="4_hpq8b"]
 [ext_resource type="Texture2D" uid="uid://dtr0gaiyi182j" path="res://graficos/fantasma placeholder.jpg" id="4_vu81h"]
 [ext_resource type="Script" uid="uid://dof8paqpquc1d" path="res://scripts/entidades/enemigo/depurador_visual_enemigo.gd" id="4_y7635"]
 [ext_resource type="SpriteFrames" uid="uid://bm6hg8juj4rc8" path="res://recursos/ui/peligro_icono_frames.tres" id="5_vu81h"]
+[ext_resource type="Texture2D" uid="uid://c5j6qr7m2c2q2" path="res://graficos/enemigo/enemigo_icono.png" id="6_5phiq"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_uhebs"]
 radius = 42.0
@@ -21,17 +22,9 @@ script = ExtResource("1_sms58")
 
 [node name="BocetoVisual" type="Node2D" parent="." unique_id=372931188]
 
-[node name="SombraExterior" type="Polygon2D" parent="BocetoVisual" unique_id=1863695207]
-color = Color(0.54509807, 0.08235294, 0.1254902, 0.9019608)
-polygon = PackedVector2Array(55, 0, 0, 40, -45, 0, 0, -40)
-
-[node name="Nucleo" type="Polygon2D" parent="BocetoVisual" unique_id=914408147]
-color = Color(0.9019608, 0.14901961, 0.2, 1)
-polygon = PackedVector2Array(30, 0, 0, 20, -20, 0, 0, -20)
-
-[node name="OjosCriatura" type="Polygon2D" parent="BocetoVisual" unique_id=283257288]
-material = ExtResource("2_uhebs")
-color = Color(1, 0.2, 0.06666667, 1)
+[node name="EnemigoNormal" type="Sprite2D" parent="BocetoVisual" unique_id=838479465]
+scale = Vector2(1.2075472, 1.2075472)
+texture = ExtResource("2_r6fnk")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=437516853]
 shape = SubResource("CircleShape2D_uhebs")
@@ -58,10 +51,10 @@ rect = Rect2(-60, -60, 120, 120)
 [node name="SpriteIndicador" type="Sprite2D" parent="IndicadorFueraPantalla" unique_id=132576920]
 position = Vector2(54.745003, -113.23499)
 scale = Vector2(0.062779516, 0.062779516)
-texture = ExtResource("4_vu81h")
+texture = ExtResource("6_5phiq")
 
 [node name="IconoPeligroAnimado" type="AnimatedSprite2D" parent="IndicadorFueraPantalla/SpriteIndicador" unique_id=1794356141]
-position = Vector2(943.8587, 142.23471)
+position = Vector2(832.3576, 370.10464)
 scale = Vector2(1.121896, 1.1218959)
 sprite_frames = ExtResource("5_vu81h")
 animation = &"peligro"
