@@ -40,5 +40,6 @@ process_mode = 4
 visible = false
 
 [node name="MenuPausa" parent="." unique_id=2007741614 instance=ExtResource("7_ap2e7")]
+visible = false
 
 [editable path="Transicion"]

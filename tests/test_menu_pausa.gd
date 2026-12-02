@@ -278,3 +278,50 @@ func test_subarbol_juego_pausable() -> void:
 	assert_eq(maain_nodo.process_mode, Node.PROCESS_MODE_PAUSABLE, "Maain debe ser PROCESS_MODE_PAUSABLE durante la partida")
 
 	gestor.free()
+
+
+func test_animacion_intro_al_mostrar_y_ocultar() -> void:
+	var menu: MenuPausa = _crear_instancia_menu()
+	menu._ready()
+
+	var anim: AnimationPlayer = menu.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	assert_true(anim != null, "MenuPausa debe tener un AnimationPlayer hijo")
+	assert_true(anim.has_animation(MenuPausa.ANIM_INTRO), "AnimationPlayer debe contener la animación 'intro'")
+
+	var cierres_emitidos: Array = [0]
+	menu.cierre_completado.connect(func(): cierres_emitidos[0] += 1)
+
+	# 1. Al mostrar, reproduce "intro" hacia adelante
+	menu.mostrar()
+	assert_eq(anim.current_animation, MenuPausa.ANIM_INTRO, "mostrar() debe reproducir 'intro'")
+	assert_true(anim.get_playing_speed() > 0.0, "mostrar() debe reproducir 'intro' hacia adelante")
+	assert_false(menu.get("_cerrando"), "mostrar() debe mantener _cerrando = false")
+
+	# Si termina la animación de apertura (_cerrando == false), no oculta ni emite cierre_completado
+	menu._on_animation_finished(MenuPausa.ANIM_INTRO)
+	assert_true(menu.visible, "Finalizar la animación de apertura no debe ocultar el menú")
+	assert_eq(cierres_emitidos[0], 0, "Finalizar apertura no debe emitir cierre_completado")
+
+	# 2. Al ocultar, reproduce "intro" en reversa
+	menu.ocultar()
+	assert_eq(anim.current_animation, MenuPausa.ANIM_INTRO, "ocultar() debe reproducir 'intro'")
+	assert_true(anim.get_playing_speed() < 0.0, "ocultar() debe reproducir 'intro' en reversa")
+	assert_eq(cierres_emitidos[0], 1, "Fuera del árbol debe emitir cierre_completado al cerrar")
+
+	# 3. Simulación de cierre animado dentro del árbol
+	menu.mostrar()
+	menu.set("_cerrando", true)
+	menu._on_animation_finished(MenuPausa.ANIM_INTRO)
+	assert_false(menu.visible, "Al finalizar el cierre animado debe ocultarse el menú")
+	assert_false(menu.get("_cerrando"), "_cerrando debe volver a false al completar el cierre")
+	assert_eq(cierres_emitidos[0], 2, "Al completar el cierre animado debe emitir cierre_completado")
+
+	# 4. ocultar_inmediato() detiene la animación y resetea _cerrando sin emitir cierre_completado
+	menu.mostrar()
+	menu.set("_cerrando", true)
+	menu.ocultar_inmediato()
+	assert_false(anim.is_playing(), "ocultar_inmediato() debe detener el AnimationPlayer")
+	assert_false(menu.get("_cerrando"), "ocultar_inmediato() debe resetear _cerrando")
+	assert_eq(cierres_emitidos[0], 2, "ocultar_inmediato() no debe emitir cierre_completado")
+
+	menu.free()

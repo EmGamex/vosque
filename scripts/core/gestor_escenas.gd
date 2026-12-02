@@ -33,6 +33,7 @@ var _cache_nodos_pantalla: Dictionary = {}
 var _ruta_actual: String = ""
 var _cambiando: bool = false
 var _pausado: bool = false
+var _cerrando_pausa: bool = false
 var _juego_ya_iniciado: bool = false
 var _warmup_juego_completado: bool = false
 
@@ -54,6 +55,8 @@ func _conectar_menu_pausa() -> void:
 			_menu_pausa.reiniciar_solicitado.connect(iniciar_partida)
 		if not _menu_pausa.menu_solicitado.is_connected(volver_al_menu):
 			_menu_pausa.menu_solicitado.connect(volver_al_menu)
+		if not _menu_pausa.cierre_completado.is_connected(_on_menu_pausa_cierre_completado):
+			_menu_pausa.cierre_completado.connect(_on_menu_pausa_cierre_completado)
 		_menu_pausa.ocultar_inmediato()
 
 
@@ -102,17 +105,30 @@ func pausar() -> void:
 
 
 func reanudar() -> void:
-	if not _pausado:
+	if not _pausado or _cerrando_pausa:
 		return
-	_pausado = false
-	var gm := _obtener_gestor_musica()
-	if gm != null:
-		gm.establecer_pausa(false)
+	_cerrando_pausa = true
 	var audio_ui := _obtener_gestor_audio_ui()
 	if audio_ui != null:
 		audio_ui.reproducir_pausa_cerrar()
 	if _menu_pausa != null:
 		_menu_pausa.ocultar()
+	else:
+		_finalizar_reanudacion()
+
+
+func _on_menu_pausa_cierre_completado() -> void:
+	if not _cerrando_pausa:
+		return
+	_finalizar_reanudacion()
+
+
+func _finalizar_reanudacion() -> void:
+	_cerrando_pausa = false
+	_pausado = false
+	var gm := _obtener_gestor_musica()
+	if gm != null:
+		gm.establecer_pausa(false)
 
 	Input.action_release("personaje-salto")
 	Input.action_release("ui_accept")
@@ -133,7 +149,8 @@ func reanudar() -> void:
 func _limpiar_pausa_forzada() -> void:
 	var tree: SceneTree = get_tree()
 	var esta_pausado_arbol: bool = tree.paused if tree != null else false
-	if _pausado or esta_pausado_arbol:
+	if _pausado or _cerrando_pausa or esta_pausado_arbol:
+		_cerrando_pausa = false
 		_pausado = false
 		if _menu_pausa != null:
 			_menu_pausa.ocultar_inmediato()
