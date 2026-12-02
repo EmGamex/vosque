@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://bkew8wnh4vhlu"]
 
 [ext_resource type="Script" uid="uid://cx8bnnbmuynox" path="res://scripts/entidades/items/nota.gd" id="1_3p1gy"]
-[ext_resource type="Texture2D" uid="uid://cfsys4vyiwpya" path="res://graficos/coleccionable_nota.svg" id="2_q2k08"]
 [ext_resource type="Texture2D" uid="uid://ckap2m8bjlqp5" path="res://escenas/luz_baliza_textura.tres" id="3_50qer"]
+[ext_resource type="Texture2D" uid="uid://c0gjoax2gd7yq" path="res://graficos/obstaculos/nota.png" id="3_qalj3"]
 [ext_resource type="AudioStream" uid="uid://bvnsfmub6hm6j" path="res://sonido/sfx/gameplay/nota-aparecer.wav" id="4_q2k08"]
 [ext_resource type="AudioStream" uid="uid://ci726tkyc5r1i" path="res://sonido/sfx/gameplay/recolectar-nota.wav" id="5_50qer"]
 
@@ -15,17 +15,18 @@ collision_mask = 4
 script = ExtResource("1_3p1gy")
 sfx_recoleccion = null
 
-[node name="VisualPapel" type="Sprite2D" parent="." unique_id=1936358198]
-texture = ExtResource("2_q2k08")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=603299985]
-shape = SubResource("CircleShape2D_qalj3")
-
 [node name="LuzBaliza" type="PointLight2D" parent="." unique_id=1216381019]
 color = Color(1, 0.95, 0.8, 1)
 energy = 0.8
 texture = ExtResource("3_50qer")
 texture_scale = 1.5625
+
+[node name="VisualPapel" type="Sprite2D" parent="." unique_id=1936358198]
+scale = Vector2(0.03333333, 0.033333335)
+texture = ExtResource("3_qalj3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=603299985]
+shape = SubResource("CircleShape2D_qalj3")
 
 [node name="ParticulasRecogida" type="CPUParticles2D" parent="." unique_id=1641251033]
 emitting = false

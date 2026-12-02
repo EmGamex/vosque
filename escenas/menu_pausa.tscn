@@ -1,11 +1,112 @@
 [gd_scene format=3 uid="uid://ca751a2ntrauj"]
 
 [ext_resource type="Script" uid="uid://duyewnli46en2" path="res://scripts/ui/menu_pausa.gd" id="1_ceax1"]
+[ext_resource type="Texture2D" uid="uid://c6434dll367hp" path="res://graficos/ui/pausa/rama.png" id="2_f7x2m"]
+
+[sub_resource type="Animation" id="Animation_f7x2m"]
+length = 0.001
+tracks/0/type = "bezier"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Rama2:position:x")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"handle_modes": PackedInt32Array(0),
+"points": PackedFloat32Array(136, -0.25, 0, 0.25, 0),
+"times": PackedFloat32Array(0)
+}
+tracks/1/type = "bezier"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Rama2:position:y")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"handle_modes": PackedInt32Array(0),
+"points": PackedFloat32Array(392, -0.25, 0, 0.25, 0),
+"times": PackedFloat32Array(0)
+}
+tracks/2/type = "bezier"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Rama:position:x")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"handle_modes": PackedInt32Array(0),
+"points": PackedFloat32Array(952, -0.25, 0, 0.25, 0),
+"times": PackedFloat32Array(0)
+}
+tracks/3/type = "bezier"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Rama:position:y")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"handle_modes": PackedInt32Array(0),
+"points": PackedFloat32Array(592, -0.25, 0, 0.25, 0),
+"times": PackedFloat32Array(0)
+}
+
+[sub_resource type="Animation" id="Animation_b8d1t"]
+resource_name = "intro"
+length = 0.5
+tracks/0/type = "bezier"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Rama2:position:x")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"handle_modes": PackedInt32Array(2, 0),
+"points": PackedFloat32Array(136, 0, 0, 0.083333336, 0, 136, -0.25, 0, 0.25, 0),
+"times": PackedFloat32Array(0, 0.5)
+}
+tracks/1/type = "bezier"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Rama2:position:y")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"handle_modes": PackedInt32Array(2, 0),
+"points": PackedFloat32Array(-584, 0, 0, 0.083333336, 162.66667, 387.5, -0.4, 0, 0.25, 0),
+"times": PackedFloat32Array(0, 0.5)
+}
+tracks/2/type = "bezier"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Rama:position:x")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"handle_modes": PackedInt32Array(2, 0),
+"points": PackedFloat32Array(952, 0, 0, 0.083333336, 0, 952, -0.25, 0, 0.25, 0),
+"times": PackedFloat32Array(0, 0.5)
+}
+tracks/3/type = "bezier"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Rama:position:y")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"handle_modes": PackedInt32Array(2, 0),
+"points": PackedFloat32Array(1664, 0, 0, 0.083333336, -178.66667, 592, -0.4, 0.5, 0.25, 0),
+"times": PackedFloat32Array(0, 0.5)
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_tuklk"]
+_data = {
+&"RESET": SubResource("Animation_f7x2m"),
+&"intro": SubResource("Animation_b8d1t")
+}
 
 [node name="MenuPausa" type="CanvasLayer" unique_id=2007741614]
 process_mode = 3
 layer = 50
-visible = false
 script = ExtResource("1_ceax1")
 
 [node name="Control" type="Control" parent="." unique_id=421234022]
@@ -21,12 +122,14 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0, 0, 0, 0.65)
+metadata/_edit_lock_ = true
 
 [node name="Layout" type="CenterContainer" parent="Control" unique_id=2079193157]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+metadata/_edit_lock_ = true
 
 [node name="Columna" type="VBoxContainer" parent="Control/Layout" unique_id=457792554]
 layout_mode = 2
@@ -60,3 +163,15 @@ layout_mode = 2
 focus_neighbor_top = NodePath("../BotonReiniciar")
 focus_neighbor_bottom = NodePath("../BotonContinuar")
 text = "Menú Principal"
+
+[node name="Rama" type="Sprite2D" parent="." unique_id=750678355]
+position = Vector2(952, 592)
+texture = ExtResource("2_f7x2m")
+
+[node name="Rama2" type="Sprite2D" parent="." unique_id=1945321780]
+position = Vector2(136, 392)
+texture = ExtResource("2_f7x2m")
+flip_v = true
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=2082016639]
+libraries/ = SubResource("AnimationLibrary_tuklk")
