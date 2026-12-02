@@ -1,11 +1,13 @@
 ---
 name: vosque-ui-menus-architecture
 description: >-
-  Arquitectura, contratos e invariantes para interfaces, pantallas, menús y audio de UI en Vosque:
+  Arquitectura, contratos e invariantes para interfaces, pantallas, menús, localización (i18n) y audio de UI en Vosque:
   contrato Call Down / Signal Up, proceso de pausa híbrida (process_mode y CanvasLayer 50),
   blindaje anti-salto fantasma en 3 capas, audio desacoplado vía ControladorAudioUI/GestorAudioUI,
-  estándar de botones (foco cíclico, aislamiento y #e6ffb3) y capas CanvasLayer. Usa esta skill al crear,
-  editar o depurar pantallas, menús, HUD, pausas, transiciones, foco de botones o bugs de salto/ratón al despausar.
+  estándar de botones (foco cíclico, aislamiento y #e6ffb3), capas CanvasLayer y sistema de traducción
+  Español/Inglés (traducciones.csv, claves UI_*, TranslationServer y autodetección en GestorPersistencia).
+  Usa esta skill al crear, editar o depurar pantallas, menús, HUD, pausas, transiciones, foco de botones,
+  textos de UI, traducciones/idiomas o bugs de salto/ratón al despausar.
 ---
 
 # Vosque UI & Menus Architecture
@@ -135,7 +137,22 @@ flowchart TD
 
 ---
 
-## 8. Referencias y Plantillas
+## 8. Invariante 7: Localización e Internacionalización (i18n ES/EN)
+
+* **Catálogo único:** Todos los textos visibles al jugador se centralizan en `res://recursos/i18n/traducciones.csv` (compilado por Godot a `traducciones.es.translation` y `traducciones.en.translation` en `project.godot`).
+* **Prohibido texto literal en UI del jugador:** Usa siempre claves semánticas (`UI_MENU_*`, `UI_OPCIONES_*`, `UI_PAUSA_*`, `UI_CREDITOS_*`, `UI_GAMEOVER_*`, `UI_TUTORIAL_*`) en las propiedades `text` de `.tscn`. El logotipo/nombre propio `"Vosque"` y los paneles internos de depuración (<kbd>F3</kbd>) permanecen sin traducir.
+* **Textos dinámicos y recálculo de layout:**
+  * Para cadenas formateadas (`GameOver`), usa `tr("CLAVE") % valor` y re-renderiza en `_notification(what)` cuando `what == NOTIFICATION_TRANSLATION_CHANGED`.
+  * En `TutorialCabeza`, escucha `NOTIFICATION_TRANSLATION_CHANGED` para llamar a `vista_ctrl.centrar_contenedor.call_deferred()` si cambia el ancho del badge.
+* **Controles autodescriptivos:** El selector cíclico `BotonIdioma` (`< Español >` / `< English >`) en `MenuOpciones` (índice `4` de `_elementos_foco`, entre `CheckPantalla` y `BotonRestablecer`) debe mantener `auto_translate_mode = 2` (`DISABLED`).
+* **Persistencia y autodetección (`GestorPersistencia`):**
+  * Si no hay idioma guardado por el usuario, `detectar_idioma_sistema()` usa `navigator.language` (Web) u `OS.get_locale_language()` (Escritorio): `"es*"` $\to$ `"es"`, cualquier otro $\to$ `"en"`.
+  * `guardar_idioma_usuario(codigo)` persiste dualmente (`user://configuracion.cfg` + `localStorage`) y aplica `TranslationServer.set_locale()`.
+  * *Restablecer valores* en `MenuOpciones` invoca `restablecer_idioma_predeterminado()` para volver al idioma autodetectado.
+
+---
+
+## 9. Referencias y Plantillas
 
 * Consulta las plantillas de código listas para usar, checklist de comandos MCP y detalles de pruebas en [ui-contracts-and-templates.md](./references/ui-contracts-and-templates.md).
 * **Suites de prueba en motor:**
@@ -145,3 +162,4 @@ flowchart TD
   * `tests/test_menu_creditos.gd`
   * `tests/test_gestor_audio_ui.gd`
   * `tests/test_transicion.gd`
+  * `tests/test_traduccion_i18n.gd`
