@@ -239,7 +239,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
 theme_override_fonts/font = ExtResource("2_uabni")
 theme_override_font_sizes/font_size = 90
-text = "PAUSA"
+text = "UI_PAUSA_TITULO"
 horizontal_alignment = 1
 
 [node name="BotonContinuar" type="Button" parent="Control/Layout/Columna" unique_id=2057596305]
@@ -261,7 +261,7 @@ theme_override_styles/pressed = ExtResource("5_2jxr5")
 theme_override_styles/hover = ExtResource("6_mcbxj")
 theme_override_styles/disabled = ExtResource("4_x31go")
 theme_override_styles/focus = ExtResource("6_mcbxj")
-text = "Continuar"
+text = "UI_PAUSA_CONTINUAR"
 
 [node name="BotonReiniciar" type="Button" parent="Control/Layout/Columna" unique_id=1492983787]
 custom_minimum_size = Vector2(500, 90)
@@ -282,7 +282,7 @@ theme_override_styles/pressed = ExtResource("5_2jxr5")
 theme_override_styles/hover = ExtResource("6_mcbxj")
 theme_override_styles/disabled = ExtResource("4_x31go")
 theme_override_styles/focus = ExtResource("6_mcbxj")
-text = "Reiniciar"
+text = "UI_PAUSA_REINICIAR"
 
 [node name="BotonMenu" type="Button" parent="Control/Layout/Columna" unique_id=360397681]
 custom_minimum_size = Vector2(500, 90)
@@ -303,7 +303,7 @@ theme_override_styles/pressed = ExtResource("5_2jxr5")
 theme_override_styles/hover = ExtResource("6_mcbxj")
 theme_override_styles/disabled = ExtResource("4_x31go")
 theme_override_styles/focus = ExtResource("6_mcbxj")
-text = "Menú Principal"
+text = "UI_PAUSA_MENU"
 
 [node name="Rama" type="Sprite2D" parent="." unique_id=750678355]
 position = Vector2(952, 592)

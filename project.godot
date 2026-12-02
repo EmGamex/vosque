@@ -114,6 +114,10 @@ personaje-derecha={
 
 pointing/emulate_touch_from_mouse=true
 
+[internationalization]
+
+locale/translations=["res://recursos/i18n/traducciones.es.translation", "res://recursos/i18n/traducciones.en.translation"]
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

@@ -15,6 +15,7 @@ signal volver_solicitado
 @onready var slider_sfx: HSlider = $Layout/PanelOpciones/Margen/Columna/FilaSFX/SliderSFX
 @onready var label_val_sfx: Label = $Layout/PanelOpciones/Margen/Columna/FilaSFX/ValSFX
 @onready var check_pantalla_completa: CheckBox = $Layout/PanelOpciones/Margen/Columna/FilaPantalla/CheckPantalla
+@onready var boton_idioma: Button = get_node_or_null("Layout/PanelOpciones/Margen/Columna/FilaIdioma/BotonIdioma") as Button
 @onready var boton_restablecer: Button = $Layout/PanelOpciones/Margen/Columna/BotonRestablecer
 @onready var boton_volver: Button = $Layout/PanelOpciones/Margen/Columna/BotonVolver
 
@@ -41,6 +42,7 @@ func _ready() -> void:
 	if slider_musica: _elementos_foco.append(slider_musica)
 	if slider_sfx: _elementos_foco.append(slider_sfx)
 	if check_pantalla_completa: _elementos_foco.append(check_pantalla_completa)
+	if boton_idioma: _elementos_foco.append(boton_idioma)
 	if boton_restablecer: _elementos_foco.append(boton_restablecer)
 	if boton_volver: _elementos_foco.append(boton_volver)
 
@@ -73,6 +75,8 @@ func _conectar_senales() -> void:
 		slider_sfx.value_changed.connect(_on_slider_sfx_changed)
 	if check_pantalla_completa and not check_pantalla_completa.toggled.is_connected(_on_pantalla_completa_toggled):
 		check_pantalla_completa.toggled.connect(_on_pantalla_completa_toggled)
+	if boton_idioma and not boton_idioma.pressed.is_connected(_on_boton_idioma_pressed):
+		boton_idioma.pressed.connect(_on_boton_idioma_pressed)
 	if boton_restablecer and not boton_restablecer.pressed.is_connected(_on_boton_restablecer_pressed):
 		boton_restablecer.pressed.connect(_on_boton_restablecer_pressed)
 	if boton_volver and not boton_volver.pressed.is_connected(_on_boton_volver_pressed):
@@ -139,6 +143,8 @@ func _cargar_valores_actuales() -> void:
 	if check_pantalla_completa and not Engine.is_editor_hint():
 		var modo := DisplayServer.window_get_mode()
 		check_pantalla_completa.button_pressed = (modo == DisplayServer.WINDOW_MODE_FULLSCREEN or modo == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+
+	_actualizar_texto_boton_idioma()
 
 	_silenciar_audio_ajustes = false
 
@@ -266,6 +272,11 @@ func restablecer_valores_por_defecto() -> void:
 		if gm.has_method("restaurar_volumen_predeterminado"):
 			gm.restaurar_volumen_predeterminado(true)
 
+	if has_node("/root/GestorPersistencia"):
+		var gp = get_node("/root/GestorPersistencia")
+		if gp.has_method("restablecer_idioma_predeterminado"):
+			gp.restablecer_idioma_predeterminado()
+
 	_cargar_valores_actuales()
 	_guardar_ajustes(false)
 
@@ -285,6 +296,54 @@ func _input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("ui_cancel"):
 		_on_boton_volver_pressed()
 		get_viewport().set_input_as_handled()
+	elif boton_idioma != null and boton_idioma.has_focus():
+		if evento.is_action_pressed("ui_left"):
+			_alternar_idioma(-1)
+			get_viewport().set_input_as_handled()
+		elif evento.is_action_pressed("ui_right"):
+			_alternar_idioma(1)
+			get_viewport().set_input_as_handled()
+
+
+func _actualizar_texto_boton_idioma() -> void:
+	if boton_idioma == null:
+		return
+	var locale_actual: String = TranslationServer.get_locale().to_lower()
+	if has_node("/root/GestorPersistencia"):
+		var gp = get_node("/root/GestorPersistencia")
+		if gp.has_method("obtener_idioma_actual"):
+			locale_actual = str(gp.obtener_idioma_actual())
+	boton_idioma.text = "< Español >" if locale_actual.begins_with("es") else "< English >"
+
+
+func _on_boton_idioma_pressed() -> void:
+	if not _activo:
+		return
+	_alternar_idioma(1)
+
+
+func _alternar_idioma(dir: int) -> void:
+	var idiomas: Array[String] = ["es", "en"]
+	var actual: String = "es" if TranslationServer.get_locale().to_lower().begins_with("es") else "en"
+	if has_node("/root/GestorPersistencia"):
+		var gp = get_node("/root/GestorPersistencia")
+		if gp.has_method("obtener_idioma_actual"):
+			actual = str(gp.obtener_idioma_actual())
+	var idx: int = idiomas.find(actual)
+	if idx == -1:
+		idx = 0
+	var nuevo: String = idiomas[posmod(idx + dir, idiomas.size())]
+	if has_node("/root/GestorPersistencia"):
+		var gp = get_node("/root/GestorPersistencia")
+		if gp.has_method("guardar_idioma_usuario"):
+			gp.guardar_idioma_usuario(nuevo)
+		else:
+			TranslationServer.set_locale(nuevo)
+	else:
+		TranslationServer.set_locale(nuevo)
+	_actualizar_texto_boton_idioma()
+	if _activo and not _silenciar_audio_ajustes:
+		ControladorAudioUI.emitir_seguro(self, ControladorAudioUI.EventoUI.MENU_ACEPTAR)
 
 
 ## Navegación programática de foco (usada por tests y helpers directos).
@@ -306,6 +365,8 @@ func _modificar_control_actual(dir: int) -> void:
 	elif control is CheckBox:
 		var check: CheckBox = control as CheckBox
 		check.button_pressed = not check.button_pressed
+	elif control == boton_idioma:
+		_alternar_idioma(dir)
 
 
 func _activar_control_actual() -> void:

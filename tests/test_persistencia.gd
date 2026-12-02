@@ -136,6 +136,9 @@ func test_integracion_game_over_y_director() -> void:
 	assert_true(go != null, "GameOver debe instanciarse")
 
 	# Probar presentación de estadísticas
+	var locale_previo: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("es")
+
 	go.actualizar_estadisticas(3, 8, false)
 	assert_eq(go._label_paginas.text, "Páginas: 3", "Etiqueta de páginas debe mostrar 'Páginas: 3'")
 	assert_eq(go._label_record.text, "Récord: 8", "Etiqueta de récord debe mostrar 'Récord: 8'")
@@ -145,6 +148,13 @@ func test_integracion_game_over_y_director() -> void:
 	assert_eq(go._label_paginas.text, "Páginas: 9", "Etiqueta de páginas debe mostrar 'Páginas: 9'")
 	assert_eq(go._label_record.text, "Récord: 9", "Etiqueta de récord debe mostrar 'Récord: 9'")
 	assert_true(go._label_nuevo_record.visible, "Banner de nuevo récord debe ser visible si es nuevo récord")
+
+	TranslationServer.set_locale("en")
+	go.actualizar_estadisticas(4, 10, false)
+	assert_eq(go._label_paginas.text, "Pages: 4", "Etiqueta de páginas debe mostrar 'Pages: 4'")
+	assert_eq(go._label_record.text, "Record: 10", "Etiqueta de récord debe mostrar 'Record: 10'")
+
+	TranslationServer.set_locale(locale_previo)
 
 	go.free()
 	_limpiar_archivo_test()

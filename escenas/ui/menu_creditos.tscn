@@ -43,7 +43,7 @@ theme_override_constants/shadow_offset_y = 3
 theme_override_constants/shadow_outline_size = 4
 theme_override_fonts/font = ExtResource("2_ujg5v")
 theme_override_font_sizes/font_size = 68
-text = "CRÉDITOS"
+text = "UI_CREDITOS_TITULO"
 
 [node name="Separador1" type="HSeparator" parent="Layout/PanelCreditos/Margen/Columna" unique_id=358481014]
 layout_mode = 2
@@ -68,7 +68,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_5cqkm")
 theme_override_font_sizes/font_size = 36
-text = "DISEÑO, PROGRAMACIÓN Y GRÁFICOS"
+text = "UI_CREDITOS_ROL_DESARROLLO"
 
 [node name="LblNombres" type="Label" parent="Layout/PanelCreditos/Margen/Columna/ScrollCreditos/ListaSecciones/SecDesarrollo" unique_id=1404337311]
 custom_minimum_size = Vector2(860, 0)
@@ -101,7 +101,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_5cqkm")
 theme_override_font_sizes/font_size = 36
-text = "ASSETS ADICIONALES"
+text = "UI_CREDITOS_ROL_ASSETS"
 
 [node name="LblNombres" type="Label" parent="Layout/PanelCreditos/Margen/Columna/ScrollCreditos/ListaSecciones/SecAssets" unique_id=1030676467]
 custom_minimum_size = Vector2(860, 0)
@@ -134,15 +134,14 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_5cqkm")
 theme_override_font_sizes/font_size = 36
-text = "MÚSICA"
+text = "UI_CREDITOS_ROL_MUSICA"
 
 [node name="LblNombres" type="Label" parent="Layout/PanelCreditos/Margen/Columna/ScrollCreditos/ListaSecciones/SecMusica" unique_id=957418486]
 custom_minimum_size = Vector2(860, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_stugo")
 theme_override_font_sizes/font_size = 26
-text = "\"Haunted Boardwalk\" y \"Night Crawling\" (Pac-Man World 2 OST)
-Composición: David Logan — Namco"
+text = "UI_CREDITOS_DETALLE_MUSICA"
 autowrap_mode = 3
 
 [node name="SecSfx" type="VBoxContainer" parent="Layout/PanelCreditos/Margen/Columna/ScrollCreditos/ListaSecciones" unique_id=337591571]
@@ -153,17 +152,14 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_5cqkm")
 theme_override_font_sizes/font_size = 36
-text = "EFECTOS DE SONIDO"
+text = "UI_CREDITOS_ROL_SFX"
 
 [node name="LblNombres" type="Label" parent="Layout/PanelCreditos/Margen/Columna/ScrollCreditos/ListaSecciones/SecSfx" unique_id=1922531381]
 custom_minimum_size = Vector2(860, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_stugo")
 theme_override_font_sizes/font_size = 26
-text = "Super Smash Bros. (N64) — HAL Laboratory / Nintendo
-Wario Land 4 (GBA) — Nintendo R&D1 / Nintendo
-Luigi's Mansion (GameCube) — Nintendo EAD / Nintendo
-(Vía The Sounds Resource · Rapidkirby3k, King_Harkinian, AlexTo@dstoolBoi, TZ Gaming y Xayrga)"
+text = "UI_CREDITOS_DETALLE_SFX"
 autowrap_mode = 3
 
 [node name="SecMotor" type="VBoxContainer" parent="Layout/PanelCreditos/Margen/Columna/ScrollCreditos/ListaSecciones" unique_id=2137782785]
@@ -174,7 +170,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_5cqkm")
 theme_override_font_sizes/font_size = 36
-text = "MOTOR Y HERRAMIENTAS"
+text = "UI_CREDITOS_ROL_MOTOR"
 
 [node name="LblNombres" type="Label" parent="Layout/PanelCreditos/Margen/Columna/ScrollCreditos/ListaSecciones/SecMotor" unique_id=919549245]
 custom_minimum_size = Vector2(860, 0)
@@ -192,14 +188,14 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_5cqkm")
 theme_override_font_sizes/font_size = 36
-text = "LICENCIA Y USO"
+text = "UI_CREDITOS_ROL_LICENCIA"
 
 [node name="LblNombres" type="Label" parent="Layout/PanelCreditos/Margen/Columna/ScrollCreditos/ListaSecciones/SecNota" unique_id=609733643]
 custom_minimum_size = Vector2(860, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_stugo")
 theme_override_font_sizes/font_size = 26
-text = "Proyecto gratuito sin fines de lucro"
+text = "UI_CREDITOS_DETALLE_LICENCIA"
 autowrap_mode = 3
 
 [node name="Separador2" type="HSeparator" parent="Layout/PanelCreditos/Margen/Columna" unique_id=1329860056]
@@ -219,5 +215,5 @@ theme_override_colors/font_focus_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_colors/font_hover_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_5cqkm")
 theme_override_font_sizes/font_size = 40
-text = "VOLVER AL MENÚ"
+text = "UI_VOLVER_MENU"
 alignment = 0

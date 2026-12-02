@@ -9,6 +9,7 @@ extends Node
 
 signal record_actualizado(nuevo_record: int)
 signal configuracion_audio_actualizada(config: Dictionary)
+signal idioma_actualizado(nuevo_idioma: String)
 
 const RUTA_GUARDADO_DEFECTO: String = "user://highscore.save"
 const CLAVE_LOCAL_STORAGE: String = "vosque_high_score"
@@ -18,11 +19,15 @@ const CLAVE_LOCAL_STORAGE_CONFIG: String = "vosque_configuracion_audio"
 
 const SECCION_AUDIO: String = "audio"
 const SECCION_VIDEO: String = "video"
+const SECCION_GENERAL: String = "general"
 const CLAVE_MASTER: String = "master"
 const CLAVE_MUSICA: String = "musica"
 const CLAVE_SFX: String = "sfx"
 const CLAVE_USAR_AUDIO_USUARIO: String = "usar_audio_usuario"
 const CLAVE_PANTALLA_COMPLETA: String = "pantalla_completa"
+const CLAVE_USAR_IDIOMA_USUARIO: String = "usar_idioma_usuario"
+const CLAVE_IDIOMA: String = "idioma"
+const IDIOMAS_SOPORTADOS: PackedStringArray = ["es", "en"]
 const VOLUMEN_LINEAL_MAX: float = 100.0
 const VOLUMEN_LINEAL_MIN: float = 0.0001
 const RUTA_BUS_LAYOUT_DEFECTO: String = "res://default_bus_layout.tres"
@@ -48,6 +53,7 @@ func _ready() -> void:
 	_inicializar_volumenes_predeterminados()
 	_record_actual = _cargar_record()
 	aplicar_configuracion_audio()
+	aplicar_configuracion_idioma()
 
 
 ## Guarda un puntaje si supera el record historico actual.
@@ -214,6 +220,7 @@ func esta_usando_audio_usuario() -> bool:
 
 func guardar_configuracion_audio(master_vol: float, musica_vol: float, sfx_vol: float, pantalla_completa: bool, usar_audio_usuario: bool = true) -> void:
 	var cfg := ConfigFile.new()
+	cfg.load(ruta_config)
 	cfg.set_value(SECCION_AUDIO, CLAVE_USAR_AUDIO_USUARIO, usar_audio_usuario)
 	cfg.set_value(SECCION_AUDIO, CLAVE_MASTER, clampf(master_vol, 0.0, VOLUMEN_LINEAL_MAX))
 	cfg.set_value(SECCION_AUDIO, CLAVE_MUSICA, clampf(musica_vol, 0.0, VOLUMEN_LINEAL_MAX))
@@ -221,6 +228,7 @@ func guardar_configuracion_audio(master_vol: float, musica_vol: float, sfx_vol: 
 	cfg.set_value(SECCION_VIDEO, CLAVE_PANTALLA_COMPLETA, pantalla_completa)
 	cfg.save(ruta_config)
 
+	var datos_previos := cargar_configuracion_audio()
 	var payload := {
 		CLAVE_USAR_AUDIO_USUARIO: usar_audio_usuario,
 		CLAVE_MASTER: clampf(master_vol, 0.0, VOLUMEN_LINEAL_MAX),
@@ -228,6 +236,10 @@ func guardar_configuracion_audio(master_vol: float, musica_vol: float, sfx_vol: 
 		CLAVE_SFX: clampf(sfx_vol, 0.0, VOLUMEN_LINEAL_MAX),
 		CLAVE_PANTALLA_COMPLETA: pantalla_completa,
 	}
+	if datos_previos.has(CLAVE_USAR_IDIOMA_USUARIO):
+		payload[CLAVE_USAR_IDIOMA_USUARIO] = bool(datos_previos[CLAVE_USAR_IDIOMA_USUARIO])
+	if datos_previos.has(CLAVE_IDIOMA):
+		payload[CLAVE_IDIOMA] = str(datos_previos[CLAVE_IDIOMA])
 
 	if OS.has_feature("web"):
 		var datos_json := JSON.stringify(payload)
@@ -250,6 +262,10 @@ func cargar_configuracion_audio() -> Dictionary:
 			datos[CLAVE_SFX] = float(cfg.get_value(SECCION_AUDIO, CLAVE_SFX))
 		if cfg.has_section_key(SECCION_VIDEO, CLAVE_PANTALLA_COMPLETA):
 			datos[CLAVE_PANTALLA_COMPLETA] = bool(cfg.get_value(SECCION_VIDEO, CLAVE_PANTALLA_COMPLETA))
+		if cfg.has_section_key(SECCION_GENERAL, CLAVE_USAR_IDIOMA_USUARIO):
+			datos[CLAVE_USAR_IDIOMA_USUARIO] = bool(cfg.get_value(SECCION_GENERAL, CLAVE_USAR_IDIOMA_USUARIO))
+		if cfg.has_section_key(SECCION_GENERAL, CLAVE_IDIOMA):
+			datos[CLAVE_IDIOMA] = str(cfg.get_value(SECCION_GENERAL, CLAVE_IDIOMA))
 
 	if OS.has_feature("web") and datos.is_empty():
 		var val = JavaScriptBridge.eval("localStorage.getItem('%s');" % CLAVE_LOCAL_STORAGE_CONFIG)
@@ -324,3 +340,77 @@ func aplicar_configuracion_audio() -> void:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		else:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+# ==========================================
+# Persistencia y Detección de Idioma (i18n)
+# ==========================================
+
+func normalizar_codigo_idioma(raw_locale: String) -> String:
+	var limpio: String = raw_locale.strip_edges().to_lower()
+	if limpio.begins_with("es"):
+		return "es"
+	return "en"
+
+
+func detectar_idioma_sistema() -> String:
+	var raw_locale: String = ""
+	if OS.has_feature("web"):
+		var nav_lang = JavaScriptBridge.eval("(navigator.language || navigator.userLanguage || '')")
+		if nav_lang != null:
+			raw_locale = str(nav_lang)
+	if raw_locale.strip_edges().is_empty():
+		raw_locale = OS.get_locale_language()
+	return normalizar_codigo_idioma(raw_locale)
+
+
+func obtener_idioma_actual() -> String:
+	var cfg := cargar_configuracion_audio()
+	if bool(cfg.get(CLAVE_USAR_IDIOMA_USUARIO, false)) and cfg.has(CLAVE_IDIOMA):
+		var guardado: String = normalizar_codigo_idioma(str(cfg[CLAVE_IDIOMA]))
+		if guardado in IDIOMAS_SOPORTADOS:
+			return guardado
+	return detectar_idioma_sistema()
+
+
+func aplicar_configuracion_idioma() -> String:
+	var idioma: String = obtener_idioma_actual()
+	TranslationServer.set_locale(idioma)
+	return idioma
+
+
+func guardar_idioma_usuario(codigo: String) -> void:
+	var idioma_valido: String = normalizar_codigo_idioma(codigo)
+	var cfg := ConfigFile.new()
+	cfg.load(ruta_config)
+	cfg.set_value(SECCION_GENERAL, CLAVE_USAR_IDIOMA_USUARIO, true)
+	cfg.set_value(SECCION_GENERAL, CLAVE_IDIOMA, idioma_valido)
+	cfg.save(ruta_config)
+
+	if OS.has_feature("web"):
+		var datos := cargar_configuracion_audio()
+		datos[CLAVE_USAR_IDIOMA_USUARIO] = true
+		datos[CLAVE_IDIOMA] = idioma_valido
+		JavaScriptBridge.eval("localStorage.setItem('%s', '%s');" % [CLAVE_LOCAL_STORAGE_CONFIG, JSON.stringify(datos)])
+
+	TranslationServer.set_locale(idioma_valido)
+	idioma_actualizado.emit(idioma_valido)
+
+
+func restablecer_idioma_predeterminado() -> String:
+	var idioma_auto: String = detectar_idioma_sistema()
+	var cfg := ConfigFile.new()
+	cfg.load(ruta_config)
+	cfg.set_value(SECCION_GENERAL, CLAVE_USAR_IDIOMA_USUARIO, false)
+	cfg.set_value(SECCION_GENERAL, CLAVE_IDIOMA, idioma_auto)
+	cfg.save(ruta_config)
+
+	if OS.has_feature("web"):
+		var datos := cargar_configuracion_audio()
+		datos[CLAVE_USAR_IDIOMA_USUARIO] = false
+		datos[CLAVE_IDIOMA] = idioma_auto
+		JavaScriptBridge.eval("localStorage.setItem('%s', '%s');" % [CLAVE_LOCAL_STORAGE_CONFIG, JSON.stringify(datos)])
+
+	TranslationServer.set_locale(idioma_auto)
+	idioma_actualizado.emit(idioma_auto)
+	return idioma_auto

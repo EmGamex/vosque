@@ -584,7 +584,7 @@ rotation = 0.13182119
 pivot_offset = Vector2(100.5, 26.5)
 theme_override_fonts/font = ExtResource("9_f3do1")
 theme_override_font_sizes/font_size = 44
-text = "Opciones"
+text = "UI_MENU_OPCIONES"
 horizontal_alignment = 1
 
 [node name="TextoJugar" type="Label" parent="Textos" unique_id=202312371]
@@ -597,7 +597,7 @@ scale = Vector2(1.08, 1.08)
 pivot_offset = Vector2(101.5, 44)
 theme_override_fonts/font = ExtResource("9_f3do1")
 theme_override_font_sizes/font_size = 74
-text = "Jugar"
+text = "UI_MENU_JUGAR"
 horizontal_alignment = 1
 
 [node name="TextoCreditos" type="Label" parent="Textos" unique_id=1999952592]
@@ -611,7 +611,7 @@ rotation = -0.16896912
 pivot_offset = Vector2(90.5, 26.5)
 theme_override_fonts/font = ExtResource("9_f3do1")
 theme_override_font_sizes/font_size = 44
-text = "Créditos"
+text = "UI_MENU_CREDITOS"
 horizontal_alignment = 1
 
 [node name="Iconos" type="Control" parent="Textos" unique_id=14314117]
@@ -626,7 +626,7 @@ texture = ExtResource("19_46wig")
 
 [node name="IconoJugar" type="Sprite2D" parent="Textos/Iconos" unique_id=869196332]
 position = Vector2(-12, -48)
-scale = Vector2(0.36047536, 0.36047527)
+scale = Vector2(0.3893134, 0.3893133)
 texture = ExtResource("17_5s2e3")
 
 [node name="IconoCreditos" type="Sprite2D" parent="Textos/Iconos" unique_id=254819263]
@@ -660,7 +660,7 @@ offset_right = 940.0
 offset_bottom = 620.0
 theme_override_fonts/font = ExtResource("9_f3do1")
 theme_override_font_sizes/font_size = 32
-text = "PRESIONA ENTER PARA COMENZAR"
+text = "UI_MENU_PRESIONA_ENTER"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -683,10 +683,10 @@ layout_mode = 0
 offset_left = -1080.0
 offset_right = 1080.0
 offset_bottom = 1080.0
-mouse_filter = 2
 
 [node name="MenuCreditos" parent="." unique_id=980331015 instance=ExtResource("21_itfft")]
 visible = false
+modulate = Color(1, 1, 1, 0)
 layout_mode = 0
 offset_left = 1080.0
 offset_right = 2160.0
