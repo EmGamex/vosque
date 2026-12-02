@@ -16,6 +16,8 @@ signal menu_solicitado
 
 var _bloqueado: bool = false
 var _silenciar_audio_ajustes: bool = false
+var _ultimas_paginas: int = 0
+var _ultimo_record: int = 0
 
 
 func _ready() -> void:
@@ -44,13 +46,24 @@ func enfocar() -> void:
 
 ## Actualiza la presentación de estadísticas de partida y récord.
 func actualizar_estadisticas(paginas: int, record: int, es_nuevo_record: bool = false) -> void:
+	_ultimas_paginas = paginas
+	_ultimo_record = record
 	_asegurar_referencias_nodos()
 	if _label_paginas != null:
-		_label_paginas.text = "Páginas: %d" % paginas
+		_label_paginas.text = tr("UI_GAMEOVER_PAGINAS") % paginas
 	if _label_record != null:
-		_label_record.text = "Récord: %d" % record
+		_label_record.text = tr("UI_GAMEOVER_RECORD") % record
 	if _label_nuevo_record != null:
 		_label_nuevo_record.visible = es_nuevo_record
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_asegurar_referencias_nodos()
+		if _label_paginas != null:
+			_label_paginas.text = tr("UI_GAMEOVER_PAGINAS") % _ultimas_paginas
+		if _label_record != null:
+			_label_record.text = tr("UI_GAMEOVER_RECORD") % _ultimo_record
 
 
 func _asegurar_referencias_nodos() -> void:

@@ -45,13 +45,17 @@ func test_navegacion_vertical_foco() -> void:
 	panel._navegar_foco(1)
 	assert_eq(panel.get("_indice_foco"), 3, "Debe pasar al índice 3 (CheckPantalla)")
 
+	# Bajar a Botón Idioma
+	panel._navegar_foco(1)
+	assert_eq(panel.get("_indice_foco"), 4, "Debe pasar al índice 4 (BotonIdioma)")
+
 	# Bajar a Botón Restablecer
 	panel._navegar_foco(1)
-	assert_eq(panel.get("_indice_foco"), 4, "Debe pasar al índice 4 (BotonRestablecer)")
+	assert_eq(panel.get("_indice_foco"), 5, "Debe pasar al índice 5 (BotonRestablecer)")
 
 	# Bajar a Botón Volver
 	panel._navegar_foco(1)
-	assert_eq(panel.get("_indice_foco"), 5, "Debe pasar al índice 5 (BotonVolver)")
+	assert_eq(panel.get("_indice_foco"), 6, "Debe pasar al índice 6 (BotonVolver)")
 
 	# Ciclar hacia abajo vuelve a Master
 	panel._navegar_foco(1)
@@ -146,8 +150,11 @@ func test_aislamiento_foco_y_mouse_filter() -> void:
 	# Verificar bloqueo lateral en controles no sliders
 	assert_eq(String(panel.slider_sfx.focus_neighbor_bottom), "../../FilaPantalla/CheckPantalla", "SliderSFX debe apuntar a CheckPantalla abajo")
 	assert_eq(String(panel.check_pantalla_completa.focus_neighbor_top), "../../FilaSFX/SliderSFX", "CheckPantalla debe apuntar a SliderSFX arriba")
+	assert_eq(String(panel.check_pantalla_completa.focus_neighbor_bottom), "../../FilaIdioma/BotonIdioma", "CheckPantalla debe apuntar a BotonIdioma abajo")
 	assert_eq(String(panel.check_pantalla_completa.focus_neighbor_left), ".", "CheckPantalla debe bloquear izquierda")
 	assert_eq(String(panel.check_pantalla_completa.focus_neighbor_right), ".", "CheckPantalla debe bloquear derecha")
+	assert_eq(String(panel.boton_idioma.focus_neighbor_left), ".", "BotonIdioma debe bloquear izquierda")
+	assert_eq(String(panel.boton_idioma.focus_neighbor_right), ".", "BotonIdioma debe bloquear derecha")
 	assert_eq(String(panel.boton_restablecer.focus_neighbor_left), ".", "BotonRestablecer debe bloquear izquierda")
 	assert_eq(String(panel.boton_restablecer.focus_neighbor_right), ".", "BotonRestablecer debe bloquear derecha")
 	assert_eq(String(panel.boton_volver.focus_neighbor_left), ".", "BotonVolver debe bloquear izquierda")

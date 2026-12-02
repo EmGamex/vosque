@@ -92,6 +92,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		if vista_ctrl != null:
 			vista_ctrl.limpiar()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED:
+		if vista_ctrl != null:
+			vista_ctrl.centrar_contenedor.call_deferred()
 
 
 func _conectar_subcontroladores() -> void:

@@ -30,7 +30,7 @@ theme_override_constants/margin_bottom = 50
 
 [node name="Columna" type="VBoxContainer" parent="Layout/PanelOpciones/Margen" unique_id=431503121]
 layout_mode = 2
-theme_override_constants/separation = 36
+theme_override_constants/separation = 28
 
 [node name="Titulo" type="Label" parent="Layout/PanelOpciones/Margen/Columna" unique_id=2009223433]
 layout_mode = 2
@@ -41,7 +41,7 @@ theme_override_constants/shadow_offset_y = 3
 theme_override_constants/shadow_outline_size = 4
 theme_override_fonts/font = ExtResource("2_yrh4g")
 theme_override_font_sizes/font_size = 64
-text = "AJUSTES"
+text = "UI_OPCIONES_TITULO"
 
 [node name="Separador1" type="HSeparator" parent="Layout/PanelOpciones/Margen/Columna" unique_id=740718736]
 layout_mode = 2
@@ -56,7 +56,7 @@ custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_yrh4g")
 theme_override_font_sizes/font_size = 36
-text = "Volumen General:"
+text = "UI_OPCIONES_MASTER"
 
 [node name="SliderMaster" type="HSlider" parent="Layout/PanelOpciones/Margen/Columna/FilaMaster" unique_id=403348967]
 custom_minimum_size = Vector2(420, 44)
@@ -81,7 +81,7 @@ custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_yrh4g")
 theme_override_font_sizes/font_size = 36
-text = "Música:"
+text = "UI_OPCIONES_MUSICA"
 
 [node name="SliderMusica" type="HSlider" parent="Layout/PanelOpciones/Margen/Columna/FilaMusica" unique_id=998250085]
 custom_minimum_size = Vector2(420, 44)
@@ -106,7 +106,7 @@ custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_yrh4g")
 theme_override_font_sizes/font_size = 36
-text = "Efectos (SFX):"
+text = "UI_OPCIONES_SFX"
 
 [node name="SliderSFX" type="HSlider" parent="Layout/PanelOpciones/Margen/Columna/FilaSFX" unique_id=1359696408]
 custom_minimum_size = Vector2(420, 44)
@@ -114,13 +114,13 @@ layout_mode = 2
 focus_neighbor_top = NodePath("../../FilaMusica/SliderMusica")
 focus_neighbor_bottom = NodePath("../../FilaPantalla/CheckPantalla")
 focus_mode = 0
-value = 80.0
+value = 79.0
 
 [node name="ValSFX" type="Label" parent="Layout/PanelOpciones/Margen/Columna/FilaSFX" unique_id=121746443]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_yrh4g")
 theme_override_font_sizes/font_size = 36
-text = "80%"
+text = "79%"
 
 [node name="FilaPantalla" type="HBoxContainer" parent="Layout/PanelOpciones/Margen/Columna" unique_id=1033751110]
 layout_mode = 2
@@ -131,15 +131,41 @@ custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_yrh4g")
 theme_override_font_sizes/font_size = 36
-text = "Pantalla Completa:"
+text = "UI_OPCIONES_PANTALLA"
 
 [node name="CheckPantalla" type="CheckBox" parent="Layout/PanelOpciones/Margen/Columna/FilaPantalla" unique_id=1984721454]
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../../FilaSFX/SliderSFX")
 focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../../FilaIdioma/BotonIdioma")
+focus_mode = 0
+
+[node name="FilaIdioma" type="HBoxContainer" parent="Layout/PanelOpciones/Margen/Columna" unique_id=1316324669]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LblIdioma" type="Label" parent="Layout/PanelOpciones/Margen/Columna/FilaIdioma" unique_id=107670796]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_yrh4g")
+theme_override_font_sizes/font_size = 36
+text = "UI_OPCIONES_IDIOMA"
+
+[node name="BotonIdioma" type="Button" parent="Layout/PanelOpciones/Margen/Columna/FilaIdioma" unique_id=313511152]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../../FilaPantalla/CheckPantalla")
+focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../../BotonRestablecer")
 focus_mode = 0
+theme_override_colors/font_focus_color = Color(0.9019608, 1, 0.7019608, 1)
+theme_override_colors/font_hover_color = Color(0.9019608, 1, 0.7019608, 1)
+theme_override_fonts/font = ExtResource("2_yrh4g")
+theme_override_font_sizes/font_size = 36
+text = "< Español >"
 
 [node name="Separador2" type="HSeparator" parent="Layout/PanelOpciones/Margen/Columna" unique_id=1617394617]
 layout_mode = 2
@@ -150,7 +176,7 @@ custom_minimum_size = Vector2(400, 72)
 layout_mode = 2
 size_flags_horizontal = 0
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../FilaPantalla/CheckPantalla")
+focus_neighbor_top = NodePath("../FilaIdioma/BotonIdioma")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../BotonVolver")
 focus_mode = 0
@@ -158,7 +184,7 @@ theme_override_colors/font_focus_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_colors/font_hover_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_yrh4g")
 theme_override_font_sizes/font_size = 40
-text = "RESTABLECER VALORES"
+text = "UI_OPCIONES_RESTABLECER"
 alignment = 0
 
 [node name="BotonVolver" type="Button" parent="Layout/PanelOpciones/Margen/Columna" unique_id=616833155]
@@ -174,5 +200,5 @@ theme_override_colors/font_focus_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_colors/font_hover_color = Color(0.9019608, 1, 0.7019608, 1)
 theme_override_fonts/font = ExtResource("2_yrh4g")
 theme_override_font_sizes/font_size = 40
-text = "VOLVER AL MENÚ"
+text = "UI_VOLVER_MENU"
 alignment = 0

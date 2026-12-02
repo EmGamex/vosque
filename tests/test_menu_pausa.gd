@@ -40,7 +40,7 @@ func test_instanciacion_y_nodos_base() -> void:
 
 	var titulo: Label = menu.get_node_or_null("Control/Layout/Columna/Titulo") as Label
 	assert_true(titulo != null, "Debe existir el título")
-	assert_eq(titulo.text, "PAUSA", "El texto debe ser PAUSA")
+	assert_eq(titulo.text, "UI_PAUSA_TITULO", "El texto debe usar la clave UI_PAUSA_TITULO")
 
 	var btn_continuar: Button = menu.get_node_or_null("Control/Layout/Columna/BotonContinuar") as Button
 	var btn_reiniciar: Button = menu.get_node_or_null("Control/Layout/Columna/BotonReiniciar") as Button

@@ -1,0 +1,47 @@
+keys,es,en
+UI_MENU_PRESIONA_ENTER,PRESIONA ENTER PARA COMENZAR,PRESS ENTER TO START
+UI_MENU_OPCIONES,Opciones,Options
+UI_MENU_JUGAR,Jugar,Play
+UI_MENU_CREDITOS,Créditos,Credits
+UI_OPCIONES_TITULO,AJUSTES,SETTINGS
+UI_OPCIONES_MASTER,Volumen General:,Master Volume:
+UI_OPCIONES_MUSICA,Música:,Music:
+UI_OPCIONES_SFX,Efectos (SFX):,Sound Effects (SFX):
+UI_OPCIONES_PANTALLA,Pantalla Completa:,Fullscreen:
+UI_OPCIONES_IDIOMA,Idioma:,Language:
+UI_OPCIONES_RESTABLECER,RESTABLECER VALORES,RESET TO DEFAULTS
+UI_VOLVER_MENU,VOLVER AL MENÚ,BACK TO MENU
+UI_CREDITOS_TITULO,CRÉDITOS,CREDITS
+UI_CREDITOS_ROL_DESARROLLO,"DISEÑO, PROGRAMACIÓN Y GRÁFICOS","DESIGN, PROGRAMMING & GRAPHICS"
+UI_CREDITOS_ROL_ASSETS,ASSETS ADICIONALES,ADDITIONAL ASSETS
+UI_CREDITOS_ROL_MUSICA,MÚSICA,MUSIC
+UI_CREDITOS_DETALLE_MUSICA,"""Haunted Boardwalk"" y ""Night Crawling"" (Pac-Man World 2 OST)
+Composición: David Logan — Namco","""Haunted Boardwalk"" & ""Night Crawling"" (Pac-Man World 2 OST)
+Composed by: David Logan — Namco"
+UI_CREDITOS_ROL_SFX,EFECTOS DE SONIDO,SOUND EFFECTS
+UI_CREDITOS_DETALLE_SFX,"Super Smash Bros. (N64) — HAL Laboratory / Nintendo
+Wario Land 4 (GBA) — Nintendo R&D1 / Nintendo
+Luigi's Mansion (GameCube) — Nintendo EAD / Nintendo
+(Vía The Sounds Resource · Rapidkirby3k, King_Harkinian, AlexTo@dstoolBoi, TZ Gaming y Xayrga)","Super Smash Bros. (N64) — HAL Laboratory / Nintendo
+Wario Land 4 (GBA) — Nintendo R&D1 / Nintendo
+Luigi's Mansion (GameCube) — Nintendo EAD / Nintendo
+(Via The Sounds Resource · Rapidkirby3k, King_Harkinian, AlexTo@dstoolBoi, TZ Gaming & Xayrga)"
+UI_CREDITOS_ROL_MOTOR,MOTOR Y HERRAMIENTAS,ENGINE & TOOLS
+UI_CREDITOS_ROL_LICENCIA,LICENCIA Y USO,LICENSE & USAGE
+UI_CREDITOS_DETALLE_LICENCIA,Proyecto gratuito sin fines de lucro,Free non-profit project
+UI_PAUSA_TITULO,PAUSA,PAUSED
+UI_PAUSA_CONTINUAR,Continuar,Resume
+UI_PAUSA_REINICIAR,Reiniciar,Restart
+UI_PAUSA_MENU,Menú Principal,Main Menu
+UI_GAMEOVER_TITULO,GAME OVER,GAME OVER
+UI_GAMEOVER_PAGINAS,Páginas: %d,Pages: %d
+UI_GAMEOVER_RECORD,Récord: %d,Record: %d
+UI_GAMEOVER_NUEVO_RECORD,¡NUEVO RÉCORD CABRA!,GOATED NEW RECORD!
+UI_GAMEOVER_REINTENTAR,Reintentar,Retry
+UI_GAMEOVER_MENU,Menú,Menu
+UI_TUTORIAL_ORIENTAR,Orientar,Aim
+UI_TUTORIAL_TECLA_ESPACIO,Espacio,Space
+UI_TUTORIAL_SALTAR,Saltar,Jump
+UI_TUTORIAL_TECLA_DOBLE_ESPACIO,Espacio + Espacio,Space + Space
+UI_TUTORIAL_PLANCHA,Plancha (Dive),Dive
+UI_TUTORIAL_CORRER,Correr,Sprint
