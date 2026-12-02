@@ -5,6 +5,8 @@ extends RefCounted
 ## Controlador especializado en la gestión y parametrización segura del ShaderMaterial de niebla.
 
 var material_shader: ShaderMaterial
+var _ultimo_centro: Vector2 = Vector2(-1.0, -1.0)
+var _ultimo_aspecto: float = -1.0
 
 
 func inicializar_material(color_rect: ColorRect, es_editor: bool, previsualizar: bool, config: ConfiguracionNiebla) -> ShaderMaterial:
@@ -53,8 +55,13 @@ func actualizar_fase_desplazamiento(fase: float) -> void:
 
 
 func actualizar_foco(centro: Vector2, aspecto: float) -> void:
-	if material_shader != null:
+	if material_shader == null:
+		return
+	if not centro.is_equal_approx(_ultimo_centro):
+		_ultimo_centro = centro
 		material_shader.set_shader_parameter("centro", centro)
+	if not is_equal_approx(aspecto, _ultimo_aspecto):
+		_ultimo_aspecto = aspecto
 		material_shader.set_shader_parameter("aspecto", aspecto)
 
 

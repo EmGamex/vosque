@@ -6,6 +6,8 @@ extends RefCounted
 
 const RUTA_CONFIG_DEFECTO: String = "res://recursos/iluminacion/config_iluminacion_defecto.tres"
 
+var _tween_iluminacion: Tween = null
+
 
 func inicializar_iluminacion(
 	modulador: CanvasModulate,
@@ -34,9 +36,13 @@ func actualizar_iluminacion_ambiental(
 	if modulador == null or config == null:
 		return
 
+	if _tween_iluminacion != null and _tween_iluminacion.is_valid():
+		_tween_iluminacion.kill()
+		_tween_iluminacion = null
+
 	var color_objetivo: Color = config.calcular_color_ambiente(notas_recolectadas)
 	if duracion_transicion > 0.0 and nodo_contexto != null and nodo_contexto.is_inside_tree():
-		var tween := nodo_contexto.create_tween()
-		tween.tween_property(modulador, "color", color_objetivo, duracion_transicion)
+		_tween_iluminacion = nodo_contexto.create_tween()
+		_tween_iluminacion.tween_property(modulador, "color", color_objetivo, duracion_transicion)
 	else:
 		modulador.color = color_objetivo

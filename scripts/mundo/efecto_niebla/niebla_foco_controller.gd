@@ -4,6 +4,12 @@ extends RefCounted
 
 ## Controlador especializado en la resolución del objetivo jugador y cálculo de coordenadas UV de pantalla.
 
+var _resultado_cache: Dictionary = {
+	"aspecto": 1.0,
+	"centro": Vector2(0.5, 0.5),
+	"valido": false
+}
+
 
 func resolver_jugador(nodo_raiz: CanvasLayer, objetivo_manual: Node2D) -> Node2D:
 	if objetivo_manual != null and is_instance_valid(objetivo_manual):
@@ -36,30 +42,28 @@ func resolver_jugador(nodo_raiz: CanvasLayer, objetivo_manual: Node2D) -> Node2D
 
 
 func calcular_foco_y_aspecto(nodo_raiz: CanvasLayer, objetivo: Node2D, centro_defecto: Vector2, es_editor: bool) -> Dictionary:
-	var resultado := {
-		"aspecto": 1.0,
-		"centro": centro_defecto,
-		"valido": false
-	}
+	_resultado_cache["aspecto"] = 1.0
+	_resultado_cache["centro"] = centro_defecto
+	_resultado_cache["valido"] = false
 
 	if not nodo_raiz.is_inside_tree():
-		return resultado
+		return _resultado_cache
 
 	var vp := nodo_raiz.get_viewport()
 	if vp == null:
-		return resultado
+		return _resultado_cache
 
 	var vp_size: Vector2 = vp.get_visible_rect().size
 	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
-		return resultado
+		return _resultado_cache
 
-	resultado["aspecto"] = vp_size.x / vp_size.y
-	resultado["valido"] = true
+	_resultado_cache["aspecto"] = vp_size.x / vp_size.y
+	_resultado_cache["valido"] = true
 
 	if not es_editor and objetivo != null and is_instance_valid(objetivo) and objetivo.is_inside_tree():
 		var pos_pantalla: Vector2 = objetivo.get_global_transform_with_canvas().origin
-		resultado["centro"] = pos_pantalla / vp_size
+		_resultado_cache["centro"] = pos_pantalla / vp_size
 	else:
-		resultado["centro"] = centro_defecto
+		_resultado_cache["centro"] = centro_defecto
 
-	return resultado
+	return _resultado_cache

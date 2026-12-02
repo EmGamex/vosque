@@ -447,3 +447,105 @@ func test_precarga_web_ignora_nodo_oculto_y_calienta_cuando_es_visible() -> void
 	root.free()
 
 
+func test_pool_reutiliza_instancias_y_libera_sin_huerfanos() -> void:
+	var escena_escenario: PackedScene = load("res://escenas/escenario.tscn")
+	var esc: Escenario = escena_escenario.instantiate() as Escenario
+	var root := Node2D.new()
+	root.add_child(esc)
+	esc._ready()
+
+	var primera_instancia: Node2D = esc.gestor_sectores.instancias_sectores.get("NE")
+	var escena_primera: PackedScene = esc.catalogo_variantes[1] # NE inicial usa índice 1
+	var escena_segunda: PackedScene = esc.catalogo_variantes[0]
+
+	esc.gestor_sectores.instanciar_variante_en_sector("NE", escena_segunda)
+	assert_true(is_instance_valid(primera_instancia), "La instancia anterior debe permanecer viva en el pool")
+	assert_eq(primera_instancia.get_parent(), null, "La instancia anterior debe quedar fuera del árbol")
+
+	esc.gestor_sectores.instanciar_variante_en_sector("NE", escena_primera)
+	var instancia_reutilizada: Node2D = esc.gestor_sectores.instancias_sectores.get("NE")
+	assert_eq(instancia_reutilizada, primera_instancia, "Al volver a pedir la variante debe reutilizar la misma instancia del pool")
+
+	root.free()
+
+
+func test_cache_marcadores_consistente_tras_mutaciones() -> void:
+	var escena_escenario: PackedScene = load("res://escenas/escenario.tscn")
+	var esc: Escenario = escena_escenario.instantiate() as Escenario
+	var dummy_jugador := MockPersonajeParaEscenario.new()
+	dummy_jugador.global_position = Vector2(-500, -500)
+	esc.objetivo_jugador = dummy_jugador
+
+	var root := Node2D.new()
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+	root.add_child(dummy_jugador)
+	root.add_child(esc)
+	esc._ready()
+
+	for _i in range(4):
+		esc.mutar_sectores_lejanos()
+		var marcadores: Array[Marker2D] = esc.obtener_marcadores_nota_sectores_mutados("NO")
+		assert_true(marcadores.size() >= 6, "Los marcadores cacheados deben seguir siendo válidos tras cada mutación")
+		for m in marcadores:
+			assert_true(is_instance_valid(m), "Cada marcador cacheado debe ser una instancia válida")
+			assert_true(m.is_inside_tree(), "Cada marcador del sector activo debe estar dentro del árbol")
+
+	if tree != null and tree.root != null and root.get_parent() == tree.root:
+		tree.root.remove_child(root)
+	root.free()
+
+
+func test_mutacion_progresiva_completa_antes_de_post_swap_y_soporta_aborto() -> void:
+	var escena_escenario: PackedScene = load("res://escenas/escenario.tscn")
+	var esc: Escenario = escena_escenario.instantiate() as Escenario
+	var dummy_jugador := MockPersonajeParaEscenario.new()
+	dummy_jugador.global_position = Vector2(-500, -500)
+	esc.objetivo_jugador = dummy_jugador
+
+	var root := Node2D.new()
+	root.add_child(dummy_jugador)
+	root.add_child(esc)
+	esc._ready()
+
+	# Verificar que abortar_mutacion incrementa el token e invalida ciclos previos
+	var token_inicial: int = esc.mutador_sectores._token_mutacion
+	esc.abortar_mutacion()
+	assert_ne(esc.mutador_sectores._token_mutacion, token_inicial, "abortar_mutacion debe incrementar _token_mutacion")
+	assert_false(esc.mutador_sectores.mutacion_en_progreso, "mutacion_en_progreso debe quedar en false")
+
+	# Verificar que _seleccionar_variante_distinta nunca repite la variante actual
+	var actual_ne: String = esc.variantes_activas.get("NE", "")
+	for _i in range(10):
+		var elegida: PackedScene = esc.mutador_sectores._seleccionar_variante_distinta("NE", esc.catalogo_variantes)
+		assert_ne(elegida.resource_path.get_file().get_basename(), actual_ne, "Debe elegir una variante distinta a la activa")
+
+	root.free()
+
+
+func test_iluminacion_cancela_tween_anterior() -> void:
+	var escena_escenario: PackedScene = load("res://escenas/escenario.tscn")
+	var esc: Escenario = escena_escenario.instantiate() as Escenario
+	var root := Node2D.new()
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+	root.add_child(esc)
+	esc._ready()
+
+	esc.actualizar_iluminacion_ambiental(1, 0.5)
+	var primer_tween: Tween = esc.gestor_iluminacion._tween_iluminacion
+	assert_true(primer_tween != null and primer_tween.is_valid(), "Debe crear un tween de iluminación")
+
+	esc.actualizar_iluminacion_ambiental(3, 0.5)
+	var segundo_tween: Tween = esc.gestor_iluminacion._tween_iluminacion
+	assert_true(segundo_tween != null and segundo_tween.is_valid(), "Debe crear un segundo tween de iluminación")
+	assert_ne(primer_tween, segundo_tween, "El segundo tween debe reemplazar al anterior")
+	assert_false(primer_tween.is_valid(), "El tween anterior debe quedar cancelado (kill)")
+
+	if tree != null and tree.root != null and root.get_parent() == tree.root:
+		tree.root.remove_child(root)
+	root.free()
+
+
