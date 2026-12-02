@@ -30,6 +30,7 @@ func _ready() -> void:
 	for btn in [_boton_continuar, _boton_reiniciar, _boton_menu]:
 		if btn != null:
 			_botones.append(btn)
+	_aplicar_peso_fuente_botones()
 
 	for i in range(_botones.size()):
 		var btn: Button = _botones[i]
@@ -42,6 +43,18 @@ func _ready() -> void:
 		_boton_reiniciar.pressed.connect(_on_reiniciar_pulsado)
 	if _boton_menu != null:
 		_boton_menu.pressed.connect(_on_menu_pulsado)
+
+
+## Aplica la clave entera OpenType 'wght' = 500 (Medium) a la fuente de los botones,
+## ya que las claves string serializadas en .tres son ignoradas por FontVariation.
+func _aplicar_peso_fuente_botones() -> void:
+	for btn in _botones:
+		var fuente: Font = btn.get_theme_font("font")
+		if fuente is FontVariation:
+			var variacion: FontVariation = fuente as FontVariation
+			if not variacion.variation_opentype.has(2003265652):
+				variacion.variation_opentype = { 2003265652: 500 }
+				variacion.variation_embolden = 0.0
 
 
 func _on_boton_enfocado(idx: int) -> void:

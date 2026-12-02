@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" uid="uid://duyewnli46en2" path="res://scripts/ui/menu_pausa.gd" id="1_ceax1"]
 [ext_resource type="Texture2D" uid="uid://c6434dll367hp" path="res://graficos/ui/pausa/rama.png" id="2_f7x2m"]
+[ext_resource type="FontVariation" uid="uid://de3fhajt7mhd7" path="res://fuentes/raleway_black.tres" id="2_uabni"]
+[ext_resource type="FontVariation" uid="uid://465ayw0pr084" path="res://fuentes/raleway_medium.tres" id="3_pvenc"]
+[ext_resource type="StyleBox" uid="uid://jp78toc7o6qa" path="res://recursos/ui/bloque_boton_normal.tres" id="4_x31go"]
+[ext_resource type="StyleBox" uid="uid://ffsgk3sv30gj" path="res://recursos/ui/bloque_boton_presionado.tres" id="5_2jxr5"]
+[ext_resource type="StyleBox" uid="uid://jeteut2pyr4t" path="res://recursos/ui/bloque_boton_foco.tres" id="6_mcbxj"]
 
 [sub_resource type="Animation" id="Animation_f7x2m"]
 length = 0.001
@@ -60,8 +65,8 @@ tracks/0/path = NodePath("Rama2:position:x")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"handle_modes": PackedInt32Array(2, 0),
-"points": PackedFloat32Array(136, 0, 0, 0.083333336, 0, 136, -0.25, 0, 0.25, 0),
+"handle_modes": PackedInt32Array(2, 2),
+"points": PackedFloat32Array(136, 0, 0, 0.083333336, 0, 104, -0.083333336, 5.3333335, 0, 0),
 "times": PackedFloat32Array(0, 0.5)
 }
 tracks/1/type = "bezier"
@@ -71,8 +76,8 @@ tracks/1/path = NodePath("Rama2:position:y")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"handle_modes": PackedInt32Array(2, 0),
-"points": PackedFloat32Array(-584, 0, 0, 0.083333336, 162.66667, 387.5, -0.4, 0, 0.25, 0),
+"handle_modes": PackedInt32Array(2, 2),
+"points": PackedFloat32Array(-584, 0, 0, 0.083333336, 162.66667, 387.5, -0.083333336, -161.91667, 0, 0),
 "times": PackedFloat32Array(0, 0.5)
 }
 tracks/2/type = "bezier"
@@ -82,8 +87,8 @@ tracks/2/path = NodePath("Rama:position:x")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
-"handle_modes": PackedInt32Array(2, 0),
-"points": PackedFloat32Array(952, 0, 0, 0.083333336, 0, 952, -0.25, 0, 0.25, 0),
+"handle_modes": PackedInt32Array(2, 2),
+"points": PackedFloat32Array(952, 0, 0, 0.083333336, 0, 1000, -0.083333336, -8, 0, 0),
 "times": PackedFloat32Array(0, 0.5)
 }
 tracks/3/type = "bezier"
@@ -93,8 +98,8 @@ tracks/3/path = NodePath("Rama:position:y")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
-"handle_modes": PackedInt32Array(2, 0),
-"points": PackedFloat32Array(1664, 0, 0, 0.083333336, -178.66667, 592, -0.4, 0.5, 0.25, 0),
+"handle_modes": PackedInt32Array(2, 2),
+"points": PackedFloat32Array(1664, 0, 0, 0.083333336, -178.66667, 592, -0.083333336, 178.66667, 0, 0),
 "times": PackedFloat32Array(0, 0.5)
 }
 
@@ -122,46 +127,84 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0, 0, 0, 0.65)
-metadata/_edit_lock_ = true
 
 [node name="Layout" type="CenterContainer" parent="Control" unique_id=2079193157]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-metadata/_edit_lock_ = true
 
 [node name="Columna" type="VBoxContainer" parent="Control/Layout" unique_id=457792554]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 30
 alignment = 1
 
 [node name="Titulo" type="Label" parent="Control/Layout/Columna" unique_id=526642235]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
-theme_override_font_sizes/font_size = 64
+theme_override_fonts/font = ExtResource("2_uabni")
+theme_override_font_sizes/font_size = 90
 text = "PAUSA"
 horizontal_alignment = 1
 
 [node name="BotonContinuar" type="Button" parent="Control/Layout/Columna" unique_id=2057596305]
-custom_minimum_size = Vector2(280, 56)
+custom_minimum_size = Vector2(500, 90)
 layout_mode = 2
 focus_neighbor_top = NodePath("../BotonMenu")
 focus_neighbor_bottom = NodePath("../BotonReiniciar")
+theme_override_colors/font_color = Color(0.9490196, 0.9490196, 0.9490196, 1)
+theme_override_colors/font_focus_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_pressed_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_hover_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_fonts/font = ExtResource("3_pvenc")
+theme_override_font_sizes/font_size = 42
+theme_override_styles/normal = ExtResource("4_x31go")
+theme_override_styles/pressed = ExtResource("5_2jxr5")
+theme_override_styles/hover = ExtResource("6_mcbxj")
+theme_override_styles/disabled = ExtResource("4_x31go")
+theme_override_styles/focus = ExtResource("6_mcbxj")
 text = "Continuar"
 
 [node name="BotonReiniciar" type="Button" parent="Control/Layout/Columna" unique_id=1492983787]
-custom_minimum_size = Vector2(280, 56)
+custom_minimum_size = Vector2(500, 90)
 layout_mode = 2
 focus_neighbor_top = NodePath("../BotonContinuar")
 focus_neighbor_bottom = NodePath("../BotonMenu")
+theme_override_colors/font_color = Color(0.9490196, 0.9490196, 0.9490196, 1)
+theme_override_colors/font_focus_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_pressed_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_hover_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_fonts/font = ExtResource("3_pvenc")
+theme_override_font_sizes/font_size = 42
+theme_override_styles/normal = ExtResource("4_x31go")
+theme_override_styles/pressed = ExtResource("5_2jxr5")
+theme_override_styles/hover = ExtResource("6_mcbxj")
+theme_override_styles/disabled = ExtResource("4_x31go")
+theme_override_styles/focus = ExtResource("6_mcbxj")
 text = "Reiniciar"
 
 [node name="BotonMenu" type="Button" parent="Control/Layout/Columna" unique_id=360397681]
-custom_minimum_size = Vector2(280, 48)
+custom_minimum_size = Vector2(500, 90)
 layout_mode = 2
 focus_neighbor_top = NodePath("../BotonReiniciar")
 focus_neighbor_bottom = NodePath("../BotonContinuar")
+theme_override_colors/font_color = Color(0.9490196, 0.9490196, 0.9490196, 1)
+theme_override_colors/font_focus_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_pressed_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_hover_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.078431375, 0.078431375, 0.078431375, 1)
+theme_override_fonts/font = ExtResource("3_pvenc")
+theme_override_font_sizes/font_size = 42
+theme_override_styles/normal = ExtResource("4_x31go")
+theme_override_styles/pressed = ExtResource("5_2jxr5")
+theme_override_styles/hover = ExtResource("6_mcbxj")
+theme_override_styles/disabled = ExtResource("4_x31go")
+theme_override_styles/focus = ExtResource("6_mcbxj")
 text = "Menú Principal"
 
 [node name="Rama" type="Sprite2D" parent="." unique_id=750678355]

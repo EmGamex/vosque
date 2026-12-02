@@ -1,7 +1,9 @@
 [gd_resource type="FontVariation" format=3 uid="uid://465ayw0pr084"]
 
+[ext_resource type="FontFile" uid="uid://c8fddvlvqpoow" path="res://fuentes/Raleway-VariableFont_wght.ttf" id="1_m62e1"]
+
 [resource]
+base_font = ExtResource("1_m62e1")
 variation_opentype = {
-"2003265652": 500.0
+2003265652: 500
 }
-variation_face_index = 100

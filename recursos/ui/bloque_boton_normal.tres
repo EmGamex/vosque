@@ -1,0 +1,11 @@
+[gd_resource type="StyleBoxTexture" format=3 uid="uid://jp78toc7o6qa"]
+
+[ext_resource type="Texture2D" uid="uid://cjntkuby7gai1" path="res://graficos/ui/bloque.png" id="1_845p1"]
+
+[resource]
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 5.0
+texture = ExtResource("1_845p1")
+modulate_color = Color(0.18, 0.18, 0.18, 0.92)

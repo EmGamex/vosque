@@ -1,0 +1,10 @@
+[gd_resource type="StyleBoxTexture" format=3 uid="uid://ffsgk3sv30gj"]
+
+[ext_resource type="Texture2D" uid="uid://cjntkuby7gai1" path="res://graficos/ui/bloque.png" id="1_1hko2"]
+
+[resource]
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 5.0
+texture = ExtResource("1_1hko2")
